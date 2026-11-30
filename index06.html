@@ -1,0 +1,2987 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="scroll">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>玄黄界 · 山海万象图 — 形神双修全设定交互沙盘</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='13' fill='%2322303f'/%3E%3Ccircle cx='32' cy='32' r='20' fill='none' stroke='%23d9b566' stroke-width='3'/%3E%3Cpath d='M32 16 L38 32 L32 48 L26 32 Z' fill='%23d9b566'/%3E%3Ccircle cx='32' cy='32' r='3.4' fill='%23f3ead0'/%3E%3C/svg%3E">
+<style>
+:root{
+  --serif:"Noto Serif SC","Source Han Serif SC","Songti SC","STSong","SimSun",serif;
+  --sans:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+  --ease:cubic-bezier(.22,.8,.3,1);
+}
+html[data-theme="scroll"]{
+  --bg:#93b4c0;--bg2:#6f97a8;--sea1:#7fb0c4;--sea2:#5d8fa8;
+  --panel:rgba(250,246,236,.96);--panel-solid:#faf6ec;--panel-soft:#f0e8d4;--chip:#fffdf6;
+  --ink:#28323f;--ink-soft:#48545f;--muted:#8b8270;--line:#d9ceb3;--hair:rgba(120,90,30,.16);
+  --gold:#96702a;--gold-soft:#c4a65f;--jade:#2f7a6c;--cinnabar:#b34332;--violet:#7356a8;
+  --shadow:0 16px 48px rgba(35,45,40,.24);--shadow-sm:0 6px 20px rgba(35,45,40,.16);
+  --mask:rgba(24,30,38,.52);
+}
+html[data-theme="night"]{
+  --bg:#060c18;--bg2:#0b1730;--sea1:#0e2740;--sea2:#08182c;
+  --panel:rgba(13,22,40,.96);--panel-solid:#0e1b33;--panel-soft:#152643;--chip:#16284a;
+  --ink:#dde7f6;--ink-soft:#aebcd4;--muted:#7184a6;--line:#284066;--hair:rgba(170,145,80,.22);
+  --gold:#d9b566;--gold-soft:#8f7438;--jade:#58cdb8;--cinnabar:#e58170;--violet:#a78ee0;
+  --shadow:0 16px 48px rgba(0,0,0,.66);--shadow-sm:0 6px 20px rgba(0,0,0,.5);
+  --mask:rgba(2,6,14,.66);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;width:100%;overflow:hidden;background:#060c18}
+body{font-family:var(--serif);color:var(--ink);
+  background:radial-gradient(130% 130% at 50% -10%,var(--bg2),var(--bg));transition:background .5s}
+canvas{display:block}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0}
+ul{margin:0;padding:0;list-style:none}
+:focus-visible{outline:2px solid var(--gold-soft);outline-offset:2px}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-thumb{background:var(--line);border-radius:8px}
+::-webkit-scrollbar-track{background:transparent}
+.hidden{display:none!important}
+.no-select{user-select:none;-webkit-user-select:none}
+
+/* ---------- 舞台 ---------- */
+#stage{position:fixed;inset:0;touch-action:none;cursor:grab;user-select:none}
+#stage.grab{cursor:grabbing}
+#stage.hot{cursor:pointer}
+#stage.measure{cursor:crosshair}
+
+/* ---------- 加载 ---------- */
+#loading{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:22px;background:var(--bg);transition:opacity .8s var(--ease)}
+#loading.done{opacity:0;pointer-events:none}
+.seal-big{width:78px;height:78px;border:2px solid var(--gold);color:var(--gold);display:grid;place-items:center;
+  font-size:30px;font-weight:700;letter-spacing:2px;border-radius:12px;animation:pulse 2.2s ease-in-out infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(154,115,41,.35)}50%{box-shadow:0 0 0 18px rgba(154,115,41,0)}}
+#loading h2{margin:0;font-weight:700;letter-spacing:12px;font-size:23px;padding-left:12px}
+#loading p{margin:0;color:var(--muted);font-family:var(--sans);font-size:11.5px;letter-spacing:3px}
+.lbar{width:240px;height:3px;background:var(--line);border-radius:4px;overflow:hidden}
+.lbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold-soft),var(--gold));transition:width .3s}
+
+/* ---------- 顶栏（响应式两行式，保证手机端功能不被裁切） ---------- */
+.topbar{position:fixed;z-index:40;top:12px;left:12px;right:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  pointer-events:none;transition:opacity .35s,transform .35s}
+.topbar>*{pointer-events:auto}
+.brand{display:flex;gap:11px;align-items:center;padding:9px 15px;border-radius:14px;background:var(--panel);
+  border:1px solid var(--hair);box-shadow:var(--shadow-sm);min-width:0}
+.brand .zh{writing-mode:vertical-rl;background:var(--gold);color:#fff7e6;font-size:10px;letter-spacing:3px;
+  padding:6px 3px;border-radius:3px;flex:none}
+.brand .bt{min-width:0}
+.brand h1{margin:0;font-size:20px;letter-spacing:5px;font-weight:700;line-height:1;white-space:nowrap}
+.brand small{display:block;margin-top:6px;font-family:var(--sans);font-size:9px;letter-spacing:2px;color:var(--muted);white-space:nowrap}
+.switch{display:flex;background:var(--panel);border:1px solid var(--hair);border-radius:13px;overflow:hidden;
+  box-shadow:var(--shadow-sm);align-self:center;flex:none}
+.switch button{padding:11px 16px;font-size:13.5px;letter-spacing:3px;font-weight:600;color:var(--ink-soft);
+  border-right:1px solid var(--hair);transition:.25s;white-space:nowrap}
+.switch button:last-child{border-right:0}
+.switch button.on{background:var(--gold);color:#fff8ea}
+.search{flex:1 1 200px;min-width:150px;max-width:440px;margin-left:2px;position:relative;align-self:center}
+.search input{width:100%;padding:12px 38px 12px 38px;border-radius:13px;border:1px solid var(--hair);
+  background:var(--panel);box-shadow:var(--shadow-sm);font-size:13.5px}
+.search .si{position:absolute;left:13px;top:11px;color:var(--gold);width:16px;height:16px}
+.search .sx{position:absolute;right:9px;top:8px;width:26px;height:26px;border-radius:8px;color:var(--muted);
+  display:grid;place-items:center}
+.search .sx:hover{background:var(--panel-soft);color:var(--ink)}
+.suggest{position:absolute;top:52px;left:0;right:0;background:var(--panel-solid);border:1px solid var(--line);
+  border-radius:13px;box-shadow:var(--shadow);max-height:62vh;overflow:auto;z-index:60}
+.suggest .sgh{padding:9px 15px;font-family:var(--sans);font-size:10px;letter-spacing:2px;color:var(--muted)}
+.sg{width:100%;text-align:left;display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--hair)}
+.sg:last-child{border-bottom:0}.sg.on,.sg:hover{background:var(--panel-soft)}
+.sg b{font-size:13px;font-weight:600}.sg small{margin-left:auto;color:var(--muted);font-family:var(--sans);
+  font-size:10px;white-space:nowrap}
+.sg .tg{font-size:9px;font-family:var(--sans);padding:2px 8px;border-radius:20px;background:var(--chip);
+  border:1px solid var(--line);color:var(--ink-soft);white-space:nowrap}
+.top-actions{margin-left:auto;display:flex;gap:7px;align-self:center;flex:none}
+.iconbtn{width:44px;height:44px;display:grid;place-items:center;border-radius:12px;background:var(--panel);
+  border:1px solid var(--hair);box-shadow:var(--shadow-sm);color:var(--ink-soft);transition:.2s;flex:none}
+.iconbtn:hover{color:var(--gold);border-color:var(--gold-soft);transform:translateY(-1px)}
+.iconbtn.on{background:var(--gold);color:#fff7e6;border-color:var(--gold)}
+.iconbtn svg{width:19px;height:19px}
+
+/* ---------- 分图面包屑 ---------- */
+#subcrumb{position:fixed;z-index:38;top:72px;left:14px;display:none;align-items:center;gap:8px;
+  background:var(--panel);border:1px solid var(--gold-soft);border-radius:13px;box-shadow:var(--shadow-sm);
+  padding:6px 8px 6px 6px;max-width:calc(100vw - 28px)}
+#subcrumb.show{display:flex}
+#subcrumb .sc-back{display:flex;align-items:center;gap:5px;font-size:12px;letter-spacing:1px;padding:8px 11px;
+  border-radius:9px;background:var(--gold);color:#fff8ea;white-space:nowrap}
+#subcrumb .sc-name{font-size:13px;letter-spacing:1px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#subcrumb .sc-jump{position:relative}
+#subcrumb .sc-jump>button{font-family:var(--sans);font-size:11px;padding:8px 10px;border-radius:9px;border:1px solid var(--line);
+  background:var(--chip);color:var(--ink-soft);white-space:nowrap}
+#subcrumb .sc-menu{position:absolute;top:40px;left:0;min-width:184px;background:var(--panel-solid);border:1px solid var(--line);
+  border-radius:11px;box-shadow:var(--shadow);padding:5px;display:none;z-index:70}
+#subcrumb .sc-jump.open .sc-menu{display:block}
+#subcrumb .sc-menu button{display:block;width:100%;text-align:left;font-size:12px;padding:8px 10px;border-radius:8px;letter-spacing:.5px}
+#subcrumb .sc-menu button:hover{background:var(--panel-soft);color:var(--gold)}
+#subcrumb .sc-menu button.cur{color:var(--gold);font-weight:700}
+
+/* ---------- 图层批量工具 ---------- */
+.layer-tools{display:flex;gap:6px;margin:2px 0 12px}
+.layer-tools button{flex:1;font-family:var(--sans);font-size:10.5px;padding:6px 2px;border-radius:8px;border:1px solid var(--line);
+  background:var(--chip);color:var(--ink-soft)}
+.layer-tools button:hover{border-color:var(--gold-soft);color:var(--gold)}
+
+/* ---------- 通用浮层面板 ---------- */
+.panel{position:fixed;z-index:30;background:var(--panel);border:1px solid var(--hair);border-radius:15px;
+  box-shadow:var(--shadow);backdrop-filter:blur(10px)}
+.eyebrow{font-family:var(--sans);font-size:9.5px;letter-spacing:3px;color:var(--gold);margin:0 0 10px;
+  font-weight:700;display:flex;align-items:center;gap:8px;text-transform:uppercase}
+.eyebrow::after{content:"";height:1px;flex:1;background:var(--hair)}
+.sec{padding:13px 14px;border-bottom:1px solid var(--hair)}
+.sec:last-child{border-bottom:0}
+
+/* 图层 */
+#layers{left:14px;top:84px;bottom:118px;width:252px;display:flex;flex-direction:column;
+  transition:transform .38s var(--ease),opacity .3s;overflow:hidden}
+#layers.closed{transform:translateX(-286px);opacity:0;pointer-events:none}
+.layers-head{padding:13px 14px 9px;display:flex;align-items:center;gap:8px}
+.layers-head h3{margin:0;font-size:14.5px;letter-spacing:3px;flex:1}
+.layers-head .mini{font-family:var(--sans);font-size:10px;color:var(--muted)}
+.lyr-body{overflow-y:auto;padding:2px 14px 12px}
+.viewgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:4px 0 12px}
+.minib{padding:8px 2px;text-align:center;font-size:11px;border:1px solid var(--line);border-radius:8px;
+  background:var(--chip);line-height:1.35;transition:.18s}
+.minib:hover,.minib.on{background:var(--gold);color:#fff;border-color:var(--gold)}
+.lgrp-t{font-family:var(--sans);font-size:9.5px;letter-spacing:2px;color:var(--muted);margin:10px 0 3px}
+.lyr{display:flex;align-items:center;gap:9px;padding:6px 2px;font-size:12.5px;cursor:pointer;border-radius:7px}
+.lyr:hover{background:var(--panel-soft)}
+.lyr input{width:15px;height:15px;accent-color:var(--gold);flex:none}
+.lyr .sw{width:10px;height:10px;border-radius:50%;flex:none;box-shadow:0 0 0 2px var(--chip)}
+.lyr .ct{margin-left:auto;font-family:var(--sans);font-size:9.5px;color:var(--muted)}
+.lyr.sub{padding-left:24px;font-size:11.5px;color:var(--ink-soft)}
+.tog-row{display:flex;flex-wrap:wrap;gap:6px}
+.tog{font-family:var(--sans);font-size:10.5px;padding:5px 9px;border-radius:20px;border:1px solid var(--line);
+  background:var(--chip);color:var(--ink-soft);transition:.18s}
+.tog.on{background:var(--jade);border-color:var(--jade);color:#fff}
+.legend-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 8px;font-family:var(--sans);font-size:10.5px;color:var(--ink-soft)}
+.legend-grid span{display:flex;align-items:center;gap:6px}
+.legend-grid i{width:9px;height:9px;border-radius:50%;flex:none}
+
+/* 右侧控件 */
+#rightDock{position:fixed;z-index:30;right:14px;bottom:118px;display:flex;flex-direction:column;gap:9px;align-items:flex-end}
+.zoomctl{display:flex;flex-direction:column;gap:1px;background:var(--panel);border:1px solid var(--hair);
+  border-radius:13px;overflow:hidden;box-shadow:var(--shadow-sm)}
+.zoomctl button{width:42px;height:42px;display:grid;place-items:center;color:var(--ink-soft);border-bottom:1px solid var(--hair)}
+.zoomctl button:last-child{border-bottom:0}.zoomctl button:hover{color:var(--gold);background:var(--panel-soft)}
+.zoomctl svg{width:18px;height:18px}
+#minimap{width:188px;height:118px;border-radius:13px;border:1px solid var(--hair);box-shadow:var(--shadow-sm);
+  background:var(--panel-solid);cursor:pointer;touch-action:none;display:block}
+.mini-wrap{position:relative;border-radius:13px;overflow:hidden}
+.mini-cap{position:absolute;left:7px;top:5px;font-family:var(--sans);font-size:8.5px;letter-spacing:2px;
+  color:var(--muted);pointer-events:none;background:var(--panel);padding:1px 6px;border-radius:6px}
+
+/* 底部快捷导航 */
+#quicknav{position:fixed;z-index:29;left:50%;bottom:18px;transform:translateX(-50%);display:flex;gap:7px;
+  background:var(--panel);border:1px solid var(--hair);border-radius:30px;padding:6px;box-shadow:var(--shadow-sm);
+  max-width:calc(100vw - 28px);overflow-x:auto;transition:opacity .35s}
+#quicknav button{font-size:12px;letter-spacing:1.5px;padding:7px 13px;border-radius:20px;color:var(--ink-soft);
+  white-space:nowrap;transition:.2s}
+#quicknav button:hover,#quicknav button.on{background:var(--gold);color:#fff}
+#quicknav::-webkit-scrollbar{display:none}
+
+/* 区域选中的轻量上下文条（不直接弹大窗） */
+#contextbar{position:fixed;z-index:31;left:50%;bottom:66px;transform:translateX(-50%) translateY(16px);
+  max-width:min(720px,calc(100vw - 28px));background:var(--panel);border:1px solid var(--gold-soft);
+  border-radius:14px;box-shadow:var(--shadow);padding:10px 12px;display:flex;align-items:center;gap:12px;
+  opacity:0;pointer-events:none;transition:.3s var(--ease)}
+#contextbar.show{opacity:1;transform:translateX(-50%) translateY(0);pointer-events:auto}
+#contextbar .cb-t{min-width:0}
+#contextbar b{font-size:14px;letter-spacing:1px}
+#contextbar p{margin:2px 0 0;font-family:var(--sans);font-size:11px;color:var(--muted);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46vw}
+#contextbar .cb-btns{display:flex;gap:6px;flex:none;margin-left:auto;flex-wrap:wrap;justify-content:flex-end}
+.cb-btn{font-size:12px;letter-spacing:1px;padding:8px 13px;border-radius:9px;border:1px solid var(--line);
+  background:var(--chip);color:var(--ink-soft)}
+.cb-btn.primary{background:var(--gold);border-color:var(--gold);color:#fff}
+.cb-btn:hover{filter:brightness(1.05)}
+
+/* 悬浮提示（仅鼠标） */
+#tooltip{position:fixed;z-index:35;pointer-events:none;background:var(--panel-solid);border:1px solid var(--line);
+  border-radius:10px;box-shadow:var(--shadow-sm);padding:7px 11px;opacity:0;transition:opacity .12s;max-width:260px}
+#tooltip.show{opacity:1}
+#tooltip b{font-size:12.5px;display:block}
+#tooltip small{font-family:var(--sans);font-size:10px;color:var(--muted)}
+
+/* ============================================================
+   聚焦式详情卷轴（打开时遮罩并隐藏全部其它组件）
+============================================================ */
+#detail{position:fixed;inset:0;z-index:120;display:none}
+#detail.show{display:block}
+#detailMask{position:absolute;inset:0;background:var(--mask);backdrop-filter:blur(7px);opacity:0;transition:opacity .32s}
+#detail.show #detailMask{opacity:1}
+.detail-card{position:absolute;left:50%;top:50%;transform:translate(-50%,-46%) scale(.97);width:min(760px,94vw);
+  max-height:88vh;background:var(--panel-solid);border:1px solid var(--gold-soft);border-radius:18px;
+  box-shadow:0 30px 90px rgba(0,0,0,.5);display:flex;flex-direction:column;overflow:hidden;opacity:0;
+  transition:opacity .32s,transform .34s var(--ease)}
+#detail.show .detail-card{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.detail-head{position:relative;padding:20px 58px 15px 24px;border-bottom:1px solid var(--hair);
+  background:linear-gradient(135deg,var(--panel-soft),transparent)}
+.detail-head .dt-tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.tag{font-family:var(--sans);font-size:10px;letter-spacing:.5px;padding:3px 10px;border-radius:20px;
+  background:var(--chip);border:1px solid var(--line);color:var(--ink-soft)}
+.tag.hot{background:var(--gold);border-color:var(--gold);color:#fff}
+.tag.jade{background:var(--jade);border-color:var(--jade);color:#fff}
+.tag.danger{background:var(--cinnabar);border-color:var(--cinnabar);color:#fff}
+.detail-head h2{margin:0;font-size:25px;letter-spacing:3px;line-height:1.2}
+.detail-head .dt-sub{margin:7px 0 0;color:var(--gold);font-size:13px;letter-spacing:1px}
+.dx{position:absolute;top:14px;right:14px;width:38px;height:38px;border-radius:11px;display:grid;place-items:center;
+  border:1px solid var(--line);background:var(--chip);color:var(--ink-soft)}
+.dx:hover{color:#fff;background:var(--cinnabar);border-color:var(--cinnabar)}
+.detail-body{overflow-y:auto;padding:20px 24px 12px;flex:1}
+.dt-desc{line-height:1.85;font-size:14px;margin:0 0 14px;color:var(--ink)}
+.dt-oneliner{font-size:14px;color:var(--jade);margin:0 0 12px;letter-spacing:.5px;font-weight:600}
+.kv{display:grid;grid-template-columns:96px 1fr;border:1px solid var(--hair);border-radius:11px;overflow:hidden;
+  margin-bottom:14px}
+.kv .r{display:contents}
+.kv .k{background:var(--panel-soft);font-family:var(--sans);font-size:11px;color:var(--muted);padding:9px 12px;
+  border-bottom:1px solid var(--hair);display:flex;align-items:center}
+.kv .v{font-size:12.8px;line-height:1.6;padding:9px 12px;border-bottom:1px solid var(--hair);border-left:1px solid var(--hair)}
+.kv .r:last-child .k,.kv .r:last-child .v{border-bottom:0}
+.quote{position:relative;margin:6px 0 14px;padding:12px 16px 12px 18px;border-left:3px solid var(--gold-soft);
+  background:var(--panel-soft);border-radius:0 10px 10px 0;font-size:13px;line-height:1.8;color:var(--ink-soft);font-style:italic}
+.rel-t{font-family:var(--sans);font-size:9.5px;letter-spacing:3px;color:var(--gold);margin:16px 0 9px;font-weight:700}
+.related{display:flex;flex-wrap:wrap;gap:7px}
+.related button{font-size:12px;padding:6px 12px;border-radius:20px;border:1px solid var(--line);background:var(--chip);
+  color:var(--ink-soft);transition:.16s}
+.related button:hover{background:var(--jade);border-color:var(--jade);color:#fff}
+.detail-foot{display:flex;gap:9px;padding:13px 24px;border-top:1px solid var(--hair);background:var(--panel-soft)}
+.detail-foot .sp{flex:1}
+.df-btn{font-size:13px;letter-spacing:2px;padding:10px 18px;border-radius:10px;border:1px solid var(--line);
+  background:var(--chip);color:var(--ink-soft)}
+.df-btn.primary{background:var(--gold);border-color:var(--gold);color:#fff}
+.df-btn:hover{filter:brightness(1.06)}
+.detail-backtag{font-family:var(--sans);font-size:10.5px;color:var(--muted);align-self:center}
+
+/* 打开详情时，隐藏所有地图浮层，保证专注 */
+body.reading #topbarChrome,body.reading #layers,body.reading #rightDock,
+body.reading #quicknav,body.reading #contextbar,body.reading #tooltip{opacity:0!important;pointer-events:none!important;
+  transform:translateY(-8px);transition:.3s}
+body.reading #stage{cursor:default}
+
+/* ============================================================
+   博录天书（全屏图卷视图）
+============================================================ */
+#codex{position:fixed;inset:0;z-index:90;background:radial-gradient(130% 130% at 50% -10%,var(--bg2),var(--bg));
+  display:none;flex-direction:column}
+#codex.show{display:flex}
+.codex-top{display:flex;align-items:center;gap:12px;padding:13px 18px;border-bottom:1px solid var(--hair);
+  background:var(--panel);box-shadow:var(--shadow-sm)}
+.codex-top h2{margin:0;font-size:19px;letter-spacing:5px}
+.codex-top small{font-family:var(--sans);font-size:10px;color:var(--muted);letter-spacing:2px}
+.codex-tabs{display:flex;gap:5px;margin-left:8px;overflow-x:auto;flex:1}
+.codex-tabs button{font-size:13px;letter-spacing:2px;padding:9px 15px;border-radius:10px;color:var(--ink-soft);
+  white-space:nowrap;border:1px solid transparent}
+.codex-tabs button.on{background:var(--gold);color:#fff}
+.codex-tabs button:not(.on):hover{background:var(--panel-soft)}
+.codex-tabs::-webkit-scrollbar{display:none}
+.codex-body{flex:1;overflow:auto;padding:26px clamp(16px,4vw,48px) 60px}
+.cx-table{min-width:520px}
+.codex-wrap{max-width:1180px;margin:0 auto}
+.cx-note{line-height:1.9;font-size:13.5px;background:var(--panel);border:1px solid var(--hair);border-left:4px solid var(--jade);
+  border-radius:0 12px 12px 0;padding:13px 18px;margin:0 0 22px;color:var(--ink-soft)}
+.cx-h3{font-size:16px;letter-spacing:2px;margin:26px 0 12px;display:flex;align-items:center;gap:10px}
+.cx-h3::before{content:"";width:5px;height:18px;background:var(--gold);border-radius:3px}
+.cx-h3 small{font-family:var(--sans);font-size:10.5px;color:var(--muted);letter-spacing:1px;font-weight:400}
+.cx-table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--hair);
+  border-radius:12px;overflow:hidden;margin-bottom:8px;font-size:12.8px}
+.cx-table th{background:var(--panel-soft);font-family:var(--sans);font-size:11px;letter-spacing:1px;color:var(--muted);
+  text-align:left;padding:10px 12px;border-bottom:1px solid var(--hair);white-space:nowrap}
+.cx-table td{padding:10px 12px;border-bottom:1px solid var(--hair);line-height:1.6;vertical-align:top}
+.cx-table tr:last-child td{border-bottom:0}
+.cx-table tbody tr:hover{background:var(--panel-soft)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
+.chips span{font-size:12px;padding:7px 13px;border-radius:20px;background:var(--panel);border:1px solid var(--line);
+  color:var(--ink-soft)}
+/* 境界双轨 */
+.stageband{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:24px}
+.stageband>div{background:var(--panel);border:1px solid var(--hair);border-radius:13px;padding:13px 15px;font-size:12px;line-height:1.7}
+.stageband b{font-size:13.5px;letter-spacing:1px;color:var(--gold);display:block;margin-bottom:5px}
+.dual-track{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.track{background:var(--panel);border:1px solid var(--hair);border-radius:16px;padding:14px;overflow:hidden}
+.track.blood{border-top:4px solid #b34332}.track.spirit{border-top:4px solid #3f6fb0}
+.track h4{margin:0 0 12px;font-size:15px;letter-spacing:2px;display:flex;flex-direction:column;gap:3px}
+.track h4 small{font-family:var(--sans);font-size:10px;color:var(--muted);font-weight:400;letter-spacing:1px}
+.realm{display:grid;grid-template-columns:34px 1fr;gap:10px;padding:10px 8px;border-radius:11px;cursor:pointer;
+  border:1px solid transparent;transition:.16s;align-items:start}
+.realm:hover{background:var(--panel-soft);border-color:var(--gold-soft);transform:translateX(3px)}
+.realm .lv{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-family:var(--sans);
+  font-size:12px;font-weight:700;color:#fff;background:var(--gold)}
+.track.blood .realm .lv{background:#b34332}.track.spirit .realm .lv{background:#3f6fb0}
+.realm .nm{font-size:14px;font-weight:700;letter-spacing:1px}
+.realm .sm{font-family:var(--sans);font-size:10.5px;color:var(--muted);margin:2px 0}
+.realm .ex{font-family:var(--sans);font-size:10px;color:var(--jade)}
+/* 卡片网格 */
+.card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(248px,1fr));gap:12px}
+.cx-card{background:var(--panel);border:1px solid var(--hair);border-radius:13px;padding:14px 15px;transition:.18s;cursor:default}
+.cx-card:hover{border-color:var(--gold-soft);box-shadow:var(--shadow-sm);transform:translateY(-2px)}
+.cx-card b{font-size:14px;letter-spacing:.5px;display:block;margin-bottom:5px}
+.cx-card .meta{font-family:var(--sans);font-size:10px;color:var(--gold);margin-bottom:7px;letter-spacing:.5px}
+.cx-card p{margin:0;font-size:12px;line-height:1.7;color:var(--ink-soft)}
+/* 时间轴 */
+.timeline{position:relative;padding-left:26px}
+.timeline::before{content:"";position:absolute;left:7px;top:6px;bottom:6px;width:2px;background:var(--line)}
+.tl-item{position:relative;margin-bottom:18px;background:var(--panel);border:1px solid var(--hair);border-radius:12px;padding:13px 16px}
+.tl-item::before{content:"";position:absolute;left:-23px;top:18px;width:11px;height:11px;border-radius:50%;background:var(--gold);
+  box-shadow:0 0 0 3px var(--panel-solid)}
+.tl-item .era{font-size:14.5px;font-weight:700;letter-spacing:1px}
+.tl-item .when{font-family:var(--sans);font-size:10.5px;color:var(--gold);margin:2px 0 7px}
+.tl-item p{margin:0;font-size:12.6px;line-height:1.75;color:var(--ink-soft)}
+.case-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:13px}
+.case-card{background:var(--panel);border:1px solid var(--hair);border-left:4px solid var(--violet);border-radius:0 12px 12px 0;padding:14px 16px}
+.case-card b{font-size:14px;letter-spacing:.5px}
+.case-card p{font-size:12.4px;line-height:1.7;color:var(--ink-soft);margin:8px 0}
+.case-card .link{font-family:var(--sans);font-size:10px;color:var(--muted)}
+/* 部族树 */
+.bu-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
+.bu-card{background:var(--panel);border:1px solid var(--hair);border-radius:14px;padding:15px 16px}
+.bu-card .bu-h{display:flex;align-items:baseline;gap:9px;margin-bottom:9px}
+.bu-card .bu-h b{font-size:16px;letter-spacing:2px}
+.bu-card .bu-h span{font-family:var(--sans);font-size:10.5px;color:var(--muted)}
+.bu-card .zu{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.bu-card .zu i{font-style:normal;font-family:var(--sans);font-size:10.5px;padding:3px 9px;border-radius:14px;
+  background:var(--chip);border:1px solid var(--line);color:var(--ink-soft)}
+.bu-card p{margin:0;font-size:12px;line-height:1.7;color:var(--ink-soft)}
+
+/* 帮助 & 通用遮罩卡 */
+.modal{position:fixed;inset:0;z-index:150;display:none}
+.modal.show{display:block}
+.modal-mask{position:absolute;inset:0;background:var(--mask);backdrop-filter:blur(4px)}
+.modal-card{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(680px,94vw);
+  max-height:86vh;overflow:hidden;background:var(--panel-solid);border:1px solid var(--gold-soft);
+  border-radius:16px;box-shadow:var(--shadow);display:flex;flex-direction:column}
+.modal-head{display:flex;align-items:center;gap:14px;padding:16px 20px;border-bottom:1px solid var(--hair)}
+.modal-head h2{margin:0;font-size:18px;letter-spacing:4px;flex:1}
+.modal-body{overflow-y:auto;padding:20px 22px;font-size:13px;line-height:1.95;color:var(--ink-soft)}
+.modal-body h4{margin:16px 0 6px;color:var(--ink);letter-spacing:1px}
+.modal-body h4:first-child{margin-top:0}
+.modal-body kbd{font-family:var(--sans);font-size:10.5px;background:var(--chip);border:1px solid var(--line);
+  border-bottom-width:2px;border-radius:6px;padding:1px 7px}
+.help-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 18px}
+.help-grid div{display:flex;gap:8px;align-items:baseline}
+
+/* toast */
+#toast{position:fixed;left:50%;bottom:112px;transform:translateX(-50%) translateY(18px);z-index:130;
+  background:rgba(28,34,42,.94);color:#f4ecd8;font-family:var(--sans);font-size:12.5px;letter-spacing:.5px;
+  padding:11px 20px;border-radius:24px;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:.3s var(--ease);max-width:90vw;text-align:center}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* 移动端抽屉遮罩 */
+#drawerMask{position:fixed;inset:0;z-index:28;background:var(--mask);display:none;opacity:0;transition:.3s}
+#drawerMask.show{display:block;opacity:1}
+
+/* ============================================================ 响应式（三级断点，手机功能栏完整可见）
+============================================================ */
+@media (max-width:920px){
+  #layers{top:auto;bottom:0;left:0;right:0;width:100%;max-height:70vh;border-radius:18px 18px 0 0;
+    transform:translateY(105%);z-index:45}
+  #layers.closed{transform:translateY(105%);opacity:1;pointer-events:auto}
+  #layers.open{transform:translateY(0)}
+  #minimap{display:none}
+  #rightDock{bottom:78px}
+  .dual-track,.stageband{grid-template-columns:1fr}
+  .detail-card{width:100vw;max-height:100vh;height:100vh;border-radius:0;left:0;top:0;transform:translateY(20px)}
+  #detail.show .detail-card{transform:translateY(0)}
+  .detail-head{padding-top:max(18px,env(safe-area-inset-top))}
+  .detail-foot{padding-bottom:max(13px,env(safe-area-inset-bottom));flex-wrap:wrap}
+  .help-grid{grid-template-columns:1fr}
+  #contextbar p{max-width:42vw}
+}
+/* 手机：顶栏分两行——第一行 标题+功能按钮，第二行 舆图/天书切换+搜索，全部可见不裁切 */
+@media (max-width:760px){
+  .topbar{top:10px;left:10px;right:10px;gap:7px}
+  .brand{order:1;flex:1 1 auto;padding:8px 12px}
+  .brand .zh{display:none}
+  .brand h1{font-size:16px;letter-spacing:2px}
+  .brand small{display:none}
+  .top-actions{order:2;gap:6px}
+  .iconbtn{width:40px;height:40px;border-radius:11px}
+  .iconbtn svg{width:18px;height:18px}
+  #btnLayers{display:none}              /* 手机只用汉堡图层钮，避免重复 */
+  .switch{order:3;align-self:auto}
+  .switch button{padding:9px 13px;letter-spacing:1px;font-size:12.5px}
+  .search{order:4;flex:1 1 0;min-width:0;max-width:none;margin-left:0}
+  .search input{padding:10px 34px 10px 34px;font-size:13px}
+  .search .si{top:9px}
+  #subcrumb{top:112px}
+  #quicknav{bottom:12px}
+  #contextbar{bottom:60px}
+}
+@media (max-width:420px){
+  .brand h1{font-size:14.5px;letter-spacing:1px}
+  .top-actions{gap:5px}
+  .iconbtn{width:37px;height:37px}
+  .switch button{padding:9px 10px;font-size:12px;letter-spacing:.5px}
+  #quicknav button{font-size:11.5px;padding:6px 10px;letter-spacing:1px}
+  #subcrumb{top:106px;gap:6px}
+  #subcrumb .sc-name{display:none}
+}
+@media (min-width:921px){#btnLayersMobile{display:none}#subcrumb{left:280px}}
+body.reading #subcrumb{opacity:0!important;pointer-events:none!important}
+
+/* ============================================================
+   【增强层】沉浸模式 / 进入确认 / 欢迎页 / HUD / 钻取转场
+============================================================ */
+/* —— 一键隐藏全部界面（沉浸纯图） —— */
+body.zen #topbarChrome,body.zen #layers,body.zen #rightDock,body.zen #quicknav,
+body.zen #subcrumb,body.zen #contextbar,body.zen #tooltip,body.zen #hud,
+body.zen #drawerMask{opacity:0!important;pointer-events:none!important;transform:translateY(-10px);transition:.32s var(--ease)}
+body.zen #layers,body.zen #rightDock,body.zen #quicknav,body.zen #contextbar{transform:translateY(14px)}
+body.zen #stage{cursor:grab}
+#zenBar{position:fixed;z-index:120;left:50%;top:16px;transform:translate(-50%,-16px);opacity:0;pointer-events:none;
+  display:flex;align-items:center;gap:4px;background:rgba(20,26,34,.78);color:#f3ead2;backdrop-filter:blur(8px);
+  border:1px solid rgba(217,181,102,.5);border-radius:24px;padding:5px 6px 5px 16px;box-shadow:0 10px 34px rgba(0,0,0,.4);
+  font-family:var(--sans);transition:.34s var(--ease)}
+#zenBar.show{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
+#zenBar .zt{font-size:12px;letter-spacing:2px;white-space:nowrap;margin-right:6px;color:#e9dcba}
+#zenBar button{font-family:var(--sans);font-size:12px;letter-spacing:1px;color:#f3ead2;border-radius:18px;padding:7px 14px;white-space:nowrap}
+#zenBar button.primary{background:var(--gold);color:#fff8ea}
+#zenBar button.ghost:hover{background:rgba(255,255,255,.12)}
+#zenBar .zsep{width:1px;height:18px;background:rgba(255,255,255,.18);margin:0 3px}
+
+/* —— 钻取转场薄纱 —— */
+#drillVeil{position:fixed;inset:0;z-index:118;pointer-events:none;opacity:0;
+  background:radial-gradient(circle at 50% 50%,rgba(247,238,210,.05),rgba(20,16,8,.55));transition:opacity .42s ease}
+#drillVeil.go{opacity:1;transition:none}
+
+/* —— 进入区域确认弹窗（先点地方，再问是否进入） —— */
+.gate-mask{position:fixed;inset:0;z-index:110;background:var(--mask);backdrop-filter:blur(3px);
+  display:none;align-items:center;justify-content:center;padding:18px;animation:gateIn .28s var(--ease)}
+.gate-mask.show{display:flex}
+@keyframes gateIn{from{opacity:0}to{opacity:1}}
+.gate{width:min(560px,94vw);background:var(--panel-solid);border:1px solid var(--gold-soft);border-radius:18px;
+  box-shadow:var(--shadow);overflow:hidden;animation:gatePop .34s var(--ease)}
+@keyframes gatePop{from{transform:translateY(18px) scale(.97);opacity:0}to{transform:none;opacity:1}}
+.gate-hero{position:relative;padding:20px 22px 16px;color:#fbf4e2;
+  background:linear-gradient(135deg,#3a4a3c,#22303f)}
+.gate-hero::after{content:"";position:absolute;inset:0;background:
+  repeating-linear-gradient(115deg,rgba(255,255,255,.04) 0 2px,transparent 2px 14px);pointer-events:none}
+.gate-hero .gk{font-family:var(--sans);font-size:10.5px;letter-spacing:4px;opacity:.78}
+.gate-hero h2{margin:6px 0 4px;font-size:25px;letter-spacing:4px}
+.gate-hero p{margin:0;font-size:12.5px;line-height:1.7;opacity:.92}
+.gate-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:14px 22px 4px}
+.gate-stats div{background:var(--panel-soft);border:1px solid var(--hair);border-radius:11px;padding:9px 10px;text-align:center}
+.gate-stats b{display:block;font-size:17px;color:var(--gold);letter-spacing:1px}
+.gate-stats span{font-family:var(--sans);font-size:9.5px;color:var(--muted);letter-spacing:1px}
+.gate-body{padding:12px 22px 6px;font-size:12.6px;line-height:1.85;color:var(--ink-soft);max-height:30vh;overflow:auto}
+.gate-body .gkline{display:flex;gap:8px;padding:3px 0;border-bottom:1px dashed var(--hair)}
+.gate-body .gkline:last-child{border-bottom:0}
+.gate-body .gkline b{flex:none;width:64px;color:var(--ink);letter-spacing:1px}
+.gate-foot{display:flex;gap:9px;flex-wrap:wrap;padding:15px 22px 20px}
+.gate-btn{flex:1 1 auto;min-width:132px;text-align:center;font-size:13.5px;letter-spacing:2px;padding:12px 14px;border-radius:12px;
+  border:1px solid var(--line);background:var(--chip);color:var(--ink-soft)}
+.gate-btn.primary{background:var(--gold);border-color:var(--gold);color:#fff8ea;font-weight:700}
+.gate-btn:hover{filter:brightness(1.05)}
+.gate-btn.cancel{flex:0 0 auto;min-width:74px}
+.gate-hint{font-family:var(--sans);font-size:10px;color:var(--muted);width:100%;text-align:center;margin-top:2px;letter-spacing:1px}
+
+/* —— 首次欢迎页 —— */
+#welcome .modal-card{width:min(720px,95vw)}
+.wel-hero{padding:30px 30px 18px;text-align:center;color:#fbf4e2;
+  background:linear-gradient(160deg,#46583f,#202e3c 70%)}
+.wel-seal{width:64px;height:64px;margin:0 auto 12px;border:2px solid var(--gold-soft);color:#ecd9a6;border-radius:14px;
+  display:grid;place-items:center;font-size:26px;font-weight:700;letter-spacing:2px}
+.wel-hero h2{margin:0;font-size:27px;letter-spacing:9px;padding-left:9px}
+.wel-hero p{margin:9px 0 0;font-size:12.5px;line-height:1.9;opacity:.9;letter-spacing:1px}
+.wel-rings{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:18px 26px 4px}
+.wel-rings>div{border:1px solid var(--hair);border-radius:13px;padding:11px 12px;background:var(--panel-soft)}
+.wel-rings b{font-size:13px;letter-spacing:1px;display:block;margin-bottom:4px}
+.wel-rings.i b{color:var(--jade)}.wel-rings.m b{color:var(--gold)}.wel-rings.o b{color:var(--cinnabar)}
+.wel-rings span{font-size:11px;line-height:1.6;color:var(--ink-soft);font-family:var(--sans)}
+.wel-keys{display:grid;grid-template-columns:1fr 1fr;gap:6px 18px;padding:14px 26px;font-family:var(--sans);font-size:11.5px;color:var(--ink-soft)}
+.wel-keys kbd{font-family:var(--sans);background:var(--chip);border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:1px 7px;margin-right:6px}
+.wel-foot{display:flex;align-items:center;gap:12px;padding:14px 26px 22px;flex-wrap:wrap}
+.wel-foot label{font-family:var(--sans);font-size:11px;color:var(--muted);display:flex;gap:6px;align-items:center;cursor:pointer}
+.wel-foot .sp{flex:1}
+.wel-btn{font-size:14px;letter-spacing:3px;padding:12px 26px;border-radius:12px;border:1px solid var(--line);background:var(--chip);color:var(--ink-soft)}
+.wel-btn.primary{background:var(--gold);border-color:var(--gold);color:#fff8ea;font-weight:700}
+
+/* —— 左下角 HUD（罗盘/缩放/当前视图），沉浸时随之隐藏 —— */
+#hud{position:fixed;z-index:36;left:14px;bottom:14px;display:flex;flex-direction:column;gap:7px;
+  font-family:var(--sans);transition:opacity .3s,transform .3s}
+@media (max-width:920px){#hud{display:none}}
+.hud-chip{display:flex;align-items:center;gap:9px;background:var(--panel);border:1px solid var(--hair);
+  border-radius:12px;box-shadow:var(--shadow-sm);padding:7px 12px;font-size:11px;color:var(--ink-soft);letter-spacing:1px}
+.compass{width:30px;height:30px;border-radius:50%;border:1.5px solid var(--gold-soft);position:relative;flex:none;background:var(--chip)}
+.compass i{position:absolute;left:50%;top:3px;transform:translateX(-50%);font-style:normal;font-size:8px;font-weight:700;color:var(--cinnabar)}
+.compass em{position:absolute;left:50%;top:50%;width:2px;height:11px;background:linear-gradient(var(--cinnabar),var(--gold-soft));
+  transform:translate(-50%,-100%);border-radius:2px}
+#hud .zoomv{font-weight:700;color:var(--gold);min-width:42px;text-align:center}
+#hud .viewv{max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* 顶栏新增的「沉浸」按钮醒目一点 */
+#btnZen.zen-on{background:var(--gold);color:#fff7e6;border-color:var(--gold)}
+/* 详情卷轴内「收藏」 */
+.df-btn.fav.on{background:var(--cinnabar);border-color:var(--cinnabar);color:#fff}
+/* 分图顶部同色丝带（由 JS 设 --ribbon） */
+#subcrumb{border-top:3px solid var(--ribbon,var(--gold-soft))}
+/* 小地图外框同色 */
+.mini-wrap{border-top:3px solid var(--ribbon,var(--gold-soft))}
+@media (max-width:760px){
+  .gate-stats{grid-template-columns:repeat(3,1fr)}
+  .wel-rings{grid-template-columns:1fr}
+  .wel-keys{grid-template-columns:1fr}
+  #zenBar .zt{display:none}
+}
+</style>
+</head>
+<body>
+<canvas id="stage"></canvas>
+
+<!-- 加载 -->
+<div id="loading">
+  <div class="seal-big">輿</div>
+  <h2>山海万象图</h2>
+  <div class="lbar"><i id="loadBar"></i></div>
+  <p>正在推演九州八荒地脉 · 形神双修全设定</p>
+</div>
+
+<!-- 顶栏 -->
+<div class="topbar" id="topbarChrome">
+  <div class="brand"><span class="zh">玄黄界</span><div class="bt"><h1>山海万象图</h1><small>形神双修 · 全设定交互沙盘</small></div></div>
+  <div class="switch">
+    <button id="swMap" class="on">山海舆图</button>
+    <button id="swCodex">博录天书</button>
+  </div>
+  <div class="search">
+    <svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>
+    <input id="searchInput" type="text" placeholder="检索地名 / 势力 / 境界 / 功法 / 妖兽…（按 / 聚焦）" autocomplete="off">
+    <button class="sx hidden" id="searchClear"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div class="suggest hidden" id="suggest"></div>
+  </div>
+  <div class="top-actions">
+    <button class="iconbtn" id="btnLayersMobile" title="图层目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    <button class="iconbtn" id="btnLayers" title="图层 / 图例"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5M3 17l9 5 9-5"/></svg></button>
+    <button class="iconbtn" id="btnZen" title="沉浸模式：隐藏全部界面，只留地图（H）"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9V4h5M21 9V4h-5M3 15v5h5M21 15v5h-5"/></svg></button>
+    <button class="iconbtn" id="btnExport" title="导出当前地图为 PNG 图片"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg></button>
+    <button class="iconbtn" id="btnTheme" title="昼夜主题切换（T）"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1111.2 3 7 7 0 0021 12.8z"/></svg></button>
+    <button class="iconbtn" id="btnFull" title="浏览器全屏"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    <button class="iconbtn" id="btnHelp" title="操作说明"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 015 0c0 1.7-2.5 2-2.5 3.5"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg></button>
+  </div>
+</div>
+<div id="drawerMask"></div>
+
+<!-- 分图面包屑（进入任一区域详图时出现） -->
+<div id="subcrumb">
+  <button class="sc-back" id="scBack"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 18l-6-6 6-6"/></svg>全境</button>
+  <span class="sc-name" id="scName"></span>
+  <span class="sc-jump" id="scJump">
+    <button id="scJumpBtn">切换分图 ▾</button>
+    <div class="sc-menu" id="scMenu"></div>
+  </span>
+</div>
+
+<!-- 左侧图层/目录 -->
+<aside class="panel" id="layers">
+  <div class="layers-head"><h3>图层 · 图录</h3><span class="mini" id="layerCount"></span></div>
+  <div class="lyr-body">
+    <p class="eyebrow">视角飞行</p>
+    <div class="viewgrid" id="viewGrid">
+      <button class="minib on" data-view="world">全境</button>
+      <button class="minib" data-view="central">中洲</button>
+      <button class="minib" data-view="bei">北荒</button>
+      <button class="minib" data-view="xi">西域</button>
+      <button class="minib" data-view="dong">东洲</button>
+      <button class="minib" data-view="nan">南荒</button>
+    </div>
+    <p class="eyebrow">显示图层</p>
+    <div id="layerList"></div>
+    <div class="layer-tools">
+      <button id="lyrAll">全显</button><button id="lyrNone">全隐</button><button id="lyrReset">重置</button>
+    </div>
+    <p class="eyebrow">辅助叠加</p>
+    <div class="tog-row" id="togRow">
+      <button class="tog on" data-tog="routes">河络商路</button>
+      <button class="tog" data-tog="tele">传送阵网</button>
+      <button class="tog on" data-tog="flow">水脉流动</button>
+      <button class="tog" data-tog="vein">灵脉干线</button>
+      <button class="tog" data-tog="ring">三圈层</button>
+      <button class="tog" data-tog="grid">经纬网</button>
+      <button class="tog" data-tog="visited">游历足迹</button>
+      <button class="tog" data-tog="measure">测距</button>
+    </div>
+    <p class="eyebrow">图例</p>
+    <div class="legend-grid" id="legend"></div>
+  </div>
+</aside>
+
+<!-- 右侧：缩放 + 小地图 -->
+<div id="rightDock">
+  <div class="zoomctl">
+    <button id="zIn" title="放大 (+)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg></button>
+    <button id="zFit" title="复位/适应"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    <button id="zOut" title="缩小 (-)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14"/></svg></button>
+  </div>
+  <div class="mini-wrap panel" style="border-radius:13px">
+    <canvas id="minimap" width="188" height="118"></canvas>
+    <span class="mini-cap">全境缩略 · 点按挪移</span>
+  </div>
+</div>
+
+<!-- 底部快捷区 -->
+<div id="quicknav"></div>
+
+<!-- 区域轻量上下文条 -->
+<div id="contextbar">
+  <div class="cb-t"><b id="cbName"></b><p id="cbLine"></p></div>
+  <div class="cb-btns">
+    <button class="cb-btn" id="cbZoom">飞近</button>
+    <button class="cb-btn primary" id="cbSub">进入详图 →</button>
+    <button class="cb-btn" id="cbOpen">全录</button>
+    <button class="cb-btn" id="cbClose">×</button>
+  </div>
+</div>
+
+<!-- 悬浮提示 -->
+<div id="tooltip"></div>
+
+<!-- 聚焦式详情 -->
+<div class="modal-role" id="detail">
+  <div id="detailMask"></div>
+  <div class="detail-card" role="dialog" aria-modal="true">
+    <div class="detail-head">
+      <div class="dt-tags" id="dtTags"></div>
+      <h2 id="dtName"></h2>
+      <p class="dt-sub" id="dtSub"></p>
+      <button class="dx" id="dtClose" title="关闭 (Esc)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="detail-body" id="dtBody"></div>
+    <div class="detail-foot">
+      <span class="detail-backtag" id="dtBacktag"></span>
+      <button class="df-btn fav" id="recFav" title="收藏/取消收藏此条（本地保存）">☆ 收藏</button>
+      <span class="sp"></span>
+      <button class="df-btn" id="dtPrev">上一处</button>
+      <button class="df-btn" id="dtNext">下一处</button>
+      <button class="df-btn primary" id="dtFly">飞行定位</button>
+    </div>
+  </div>
+</div>
+
+<!-- 博录天书 -->
+<div id="codex">
+  <div class="codex-top">
+    <h2>博录天书</h2><small>境界 · 功法 · 万宝 · 万妖 · 纪元 · 悬案</small>
+    <div class="codex-tabs" id="codexTabs"></div>
+    <button class="iconbtn" id="codexBack" title="返回舆图"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></button>
+  </div>
+  <div class="codex-body"><div class="codex-wrap" id="codexBody"></div></div>
+</div>
+
+<!-- 帮助 -->
+<div class="modal" id="help">
+  <div class="modal-mask" data-close></div>
+  <div class="modal-card">
+    <div class="modal-head"><h2>操作说明</h2><button class="iconbtn" data-close><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="modal-body">
+      <h4>浏览舆图</h4>
+      <div class="help-grid">
+        <div><kbd>拖拽</kbd><span>平移地图（带惯性，松手滑动不会误开详情）</span></div>
+        <div><kbd>滚轮 / 双指</kbd><span>以指针为中心缩放</span></div>
+        <div><kbd>双击</kbd><span>放大该处</span></div>
+        <div><kbd>轻点图记</kbd><span>打开聚焦式全录卷轴</span></div>
+        <div><kbd>点空白陆域</kbd><span>仅选中区域并浮显摘要，不强制弹窗</span></div>
+        <div><kbd>Esc</kbd><span>依次关闭卷轴 / 选中 / 面板</span></div>
+      </div>
+      <h4>键盘</h4>
+      <div class="help-grid">
+        <div><kbd>+ / -</kbd><span>缩放</span></div>
+        <div><kbd>/</kbd><span>聚焦搜索框</span></div>
+        <div><kbd>↑↓ 回车</kbd><span>搜索结果导航与确认</span></div>
+        <div><kbd>F</kbd><span>复位全境</span></div>
+      </div>
+      <h4>专注阅读</h4>
+      <p>打开任意图记全录时，地图其它组件会自动隐去、背景压暗，便于静心阅读；可通过右上角 ×、底部「关闭」、点击空白处、按 Esc、（移动端）下滑手势 五种方式关闭。卷轴内点「相关图记」就地切换并保留返回栈，「飞行定位」关闭卷轴并飞抵该处。</p>
+      <h4>图卷内容</h4>
+      <p>顶部切换「山海舆图」与「博录天书」：后者以双轨登天图、品阶表、部族谱、纪年轴、悬案网的形式，汇编境界、功法、万宝、万妖四大设定。左侧「图层」可按需显隐九类图记与河络、传送阵、三圈层等叠加层，状态会自动记忆。</p>
+    </div>
+  </div>
+</div>
+
+<!-- 钻取转场薄纱 -->
+<div id="drillVeil"></div>
+
+<!-- 沉浸模式恢复条（默认隐藏，仅沉浸时出现） -->
+<div id="zenBar">
+  <span class="zt">沉浸纯图中</span>
+  <button class="primary" id="zenExit">显示界面</button>
+  <span class="zsep"></span>
+  <button class="ghost" id="zenFit">复位视图</button>
+  <button class="ghost" id="zenHome">回全境</button>
+</div>
+
+<!-- 左下角 HUD：罗盘 / 缩放 / 当前视图 -->
+<div id="hud">
+  <div class="hud-chip"><span class="compass"><i>北</i><em></em></span><span class="viewv" id="hudView">全境总览</span></div>
+  <div class="hud-chip">缩放 <span class="zoomv" id="hudZoom">100%</span><span id="hudCoord"></span></div>
+</div>
+
+<!-- 进入区域独立详图 · 确认弹窗 -->
+<div class="gate-mask" id="enterGate">
+  <div class="gate">
+    <div class="gate-hero">
+      <div class="gk" id="gateK">宏观区域</div>
+      <h2 id="gateName"></h2>
+      <p id="gateLine"></p>
+    </div>
+    <div class="gate-stats">
+      <div><b id="gatePts">0</b><span>详图图记</span></div>
+      <div><b id="gateAreas">0</b><span>内部区块</span></div>
+      <div><b id="gateTier">内圈</b><span>成长圈层</span></div>
+    </div>
+    <div class="gate-body" id="gateBody"></div>
+    <div class="gate-foot">
+      <button class="gate-btn primary" id="gateEnter">进入独立详图（同形放大）→</button>
+      <button class="gate-btn" id="gateRecord">只看总览全录</button>
+      <button class="gate-btn cancel" id="gateCancel">取消</button>
+      <span class="gate-hint">提示：详图与全境颜色、形状一一对应，是同一片大地的放大；按 Esc 可取消</span>
+    </div>
+  </div>
+</div>
+
+<!-- 首次欢迎页 -->
+<div class="modal" id="welcome">
+  <div class="modal-mask" data-close-wel></div>
+  <div class="modal-card">
+    <div class="wel-hero">
+      <div class="wel-seal">輿</div>
+      <h2>山海万象图</h2>
+      <p>形神双修 · 玄黄界全设定交互沙盘　|　一洲居中、四域环列、四海包围、八荒极远<br>点任一州域，可放大进入它的独立详图；图记皆可点开全录。</p>
+    </div>
+    <div class="wel-rings">
+      <div class="i"><b>内圈 · 中洲九州</b><span>启源→通脉；王法道盟最严、资源最稳，前期学规矩、攒家底</span></div>
+      <div class="m"><b>中圈 · 四域四海</b><span>锻骨→造髓；规矩减半、机缘翻倍，中期闯荡、立业、结盟</span></div>
+      <div class="o"><b>外圈 · 八荒禁地</b><span>化躯→混元；无规矩即规矩，后期探禁地、揭悬案、证大道</span></div>
+    </div>
+    <div class="wel-keys">
+      <span><kbd>拖拽/双指</kbd>平移，滚轮/捏合缩放</span>
+      <span><kbd>点州域</kbd>确认后进入独立详图</span>
+      <span><kbd>H</kbd>一键隐藏全部界面，纯图沉浸</span>
+      <span><kbd>/</kbd>全局检索地名势力境界</span>
+      <span><kbd>1–6</kbd>全境/中洲/北/西/东/南 飞行</span>
+      <span><kbd>+ −</kbd>缩放，<kbd>Esc</kbd>关闭/返回</span>
+    </div>
+    <div class="wel-foot">
+      <label><input type="checkbox" id="welNever">不再自动显示</label>
+      <span class="sp"></span>
+      <button class="wel-btn" id="welHelp">操作说明</button>
+      <button class="wel-btn primary" id="welStart">开始览图</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+<script>
+'use strict';
+/* ===================== 数据层（抽取自设定，含全部坐标与档案） ===================== */
+const WORLD={w:1600,h:1000,liX:300000/1600}; // 九州东西约三十万里
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const lerp=(a,b,t)=>a+(b-a)*t;
+const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
+function P(n,x,y,c,reg,sub,line,desc,kv,q,aka){
+  return {n,x:+x,y:+y,c,reg:reg||"",sub:sub||"",line:line||"",desc:desc||"",kv:kv||[],q:q||"",aka:aka||[]};
+}
+const pointIn=(poly,x,y)=>{let ins=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const[xi,yi]=poly[i],[xj,yj]=poly[j];
+  if(((yi>y)!=(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi))ins=!ins;}return ins;};
+
+/* ============================================================
+   二、宏观区域（陆地多边形用于地形 & 点击；biome 决定地貌色）
+============================================================ */
+const REGIONS=[
+ {id:"central",n:"中洲 · 九州",short:"中洲",biome:0,label:[800,300],fly:[800,500,0.95],
+  poly:[[450,300],[620,284],[820,276],[1024,294],[1150,332],[1176,462],[1160,602],[1120,702],[950,722],[760,726],[560,700],[454,600],[430,460]],
+  line:"人族文明的心脏，大禹王朝铸九鼎以镇九州灵脉",
+  desc:"九州东西约三十万里、南北约二十万里，一州约当一行省。道盟与王朝共治，王法与规矩最严、资源最稳、竞争最卷，是主角前期学规矩、攒家底的内圈。雍鼎百年前现裂纹，雍州灵气持续衰减，是悬案『第九鼎』的地理投影。",
+  kv:[["九州","冀 兖 青 徐 荆 扬 豫 梁 雍"],["三都","安邑帝都 · 洛邑商都 · 广陵坊都"],["水纲","河水 江水 淮水 济水，运河串四渎"],["格局","秩序四柱：道盟·王朝·圣地·万灵之约"]],
+  q:"低阶修士靠脚走，一辈子走不出一州，不是夸张，是算术。"},
+ {id:"bei",n:"北荒 · 雪与鬼",short:"北荒",biome:1,label:[800,70],fly:[800,150,1.15],
+  poly:[[470,40],[700,28],[980,40],[1182,92],[1150,252],[950,270],[700,262],[480,240],[428,140]],
+  line:"冻土万里，极光如练；古战场横亘其中，极北是幽都魂门",
+  desc:"中洲以北的冻土大陆。中部焚法古战场方圆十万里，剑冢器坟如林、怨气海沉底；道盟战司北荒行营、守冢人网络、博父巨人部、阴煞教并立。镇北城是全天下法猎人、宝猎人最集中的冢货集散地。",
+  kv:[["名城","镇北城（冢货集散地）"],["势力","北荒行营·守冢人·博父部·阴煞教"],["物产","寒铁·冰魄·冢中遗宝·天光砂"],["禁地","幽都·焚法古战场·烛龙雪原"]],
+  q:"雪地里看见的脚印，别跟着走。"},
+ {id:"xi",n:"西域 · 沙与铁",short:"西域",biome:2,label:[225,272],fly:[235,495,1.15],
+  poly:[[40,268],[202,248],[402,270],[432,402],[420,562],[380,702],[210,722],[58,660],[28,500]],
+  line:"沙海占七成，绿洲城邦串成丝路，东南昆吾、西北不周",
+  desc:"中洲以西的广袤大陆，绿洲城邦各自为政、尊大禹王朝为宗主而实自治，丝路商道由金沙陀氏主导。从洛邑出大散关、串十二座绿洲城邦直抵西海古城遗址，走完全程要一年。",
+  kv:[["名城","昆吾城·楼兰·高昌·龟兹·不周城"],["丝路","出大散关串十二城邦，全程一年"],["物产","昆吾赤铜·百炼钢·火浣布·绿洲灵棉"],["禁地","昆仑墟·不周山墟·弱水流沙"]],
+  q:"不夜行、不弃同伴、不捡路上的东西。"},
+ {id:"dong",n:"东洲 · 剑与海",short:"东洲",biome:3,label:[1370,272],fly:[1370,495,1.05],
+  poly:[[1180,280],[1322,254],[1472,276],[1562,362],[1566,520],[1520,682],[1380,722],[1230,690],[1174,540],[1170,400]],
+  line:"狭长大陆多港湾岛屿，北端剑门岛为太虚剑宗山门",
+  desc:"中洲以东的海岸大陆，海岸线绵延百万里。人族、海兽、鲛人三方靠『海约』维持三千年平衡。临海军氏世代垄断鲛符签发权，是其三百年不倒的根基。",
+  kv:[["名城","剑门岛·临海军港·明州·泉城"],["航路","北线剑器·中线商路·南线火鲸"],["物产","海兽材料·鲛绡·东洲剑·海盐珍珠"],["禁地","归墟·汤谷扶桑"]],
+  q:"出海必带避水珠、海图、鲛符。"},
+ {id:"nan",n:"南荒 · 兽与瘴",short:"南荒",biome:4,label:[800,748],fly:[800,855,1.05],
+  poly:[[558,720],[760,712],[982,720],[1092,760],[1060,942],[860,986],[638,970],[518,900],[500,790]],
+  line:"万兽山脉纵贯，十位八阶化形山主共治，人族仅据三座边城",
+  desc:"中洲以南的妖兽圣地。城墙以内是人族律法，城墙以外是万灵之约；驻军、猎人盟分舵、御兽谷联络处、万灵坊市四位一体。点选万兽山脉可下钻九岭一谷子舆图。",
+  kv:[["边城","镇南·平蛮·望瘴"],["势力","万兽山主会·御兽谷·巫祝残族·羽民国"],["物产","兽丹兽材·瘴海毒物·南荒神木"],["禁地","瘴海之眼"]],
+  q:"进南荒的猎人有三条命：自己的命、队友的命、规矩的命。"}
+];
+/* 四海 */
+const SEAS=[
+ {n:"北海",x:800,y:14,d:"冰洋无主，冰山浮海、极光垂天。传说北海之下沉睡着上古烛龙，烛龙雪原即其脊背；捕鲸采冰魄的猎场。"},
+ {n:"东海",x:1556,y:430,d:"鲛人海国主宰，岛国星罗。东海之极为归墟『万水所归』；东洲三航路皆在东海，鲛人收过水费。"},
+ {n:"南海",x:1170,y:948,d:"散岛联盟自治，火山岛群与火鲸渔场。火鲸季（夏三月）是最热闹也最血腥的季节。"},
+ {n:"西海",x:30,y:470,d:"名义属鲛人、实为无主之海，弱水环带航道极险，西海古城沉没于此，只有走私船与亡命徒往来。"}
+];
+
+/* ============================================================
+   三、中洲九州（多边形 + 州档案）
+============================================================ */
+const PROV=[
+ {id:"ji",n:"冀州",cx:772,cy:372,poly:[[610,314],[822,300],[932,332],[936,422],[820,446],[700,456],[690,360]],
+  line:"天下之中，王气所钟，灵气浓度居九州之首",
+  desc:"九州腹地、平原千里，西倚太行余脉、东临勃海湾。冀龙脉自西向东横贯，脉眼在安邑皇城之下，冀鼎镇之。全天下规矩最重的一州，道盟与朝廷眼皮底下，黑市都要收敛三分。",
+  kv:[["郡县","九郡五十四县：河东·洛邑·邙山·渤海·上党"],["山川","太行余脉·嵩岳·河水·大陆泽"],["关隘","井陉关·孟津渡"],["势力","大禹皇族·道盟总坛·混元道山·白鹿书院·冀州古氏"],["物产","灵米（九州第一粮仓）·符纸·海盐"],["驻防","羽林军三万·冀州镇军八万"]]},
+ {id:"yan",n:"兖州",cx:996,cy:402,poly:[[932,332],[1032,332],[1076,402],[1040,472],[946,456],[936,422]],
+  line:"雷泽之地，全天下雷属性灵气最集中之处",
+  desc:"平原大泽，雷泽方圆八百里。全年雷日过百，屋顶皆覆导电入地的雷纹瓦，是此界建筑学独一份。神霄阁为雷修上宗，雷泽渡劫场是化躯心问前的预演场。",
+  kv:[["郡县","七郡四十一县：雷泽·东阿·须昌"],["山川","雷泽·济水·汶水"],["关隘","雷口关（入雷暴带唯一官道）"],["势力","神霄阁·雷泽渡劫场·落霞山庄·猎人盟总部"],["物产","雷劫之液·雷纹石·符墨·泽鱼"]]},
+ {id:"qing",n:"青州",cx:1096,cy:466,poly:[[1076,402],[1152,412],[1152,512],[1056,522],[1040,472]],
+  line:"山海剑风，金气支脉，铸剑天下闻名",
+  desc:"东临勃海、西倚岱岳余脉，剑气如霜。青冥剑宗为剑修上宗，岱岳剑冢群是历代剑修埋剑之地。凡人孩童十岁前必佩木剑，是剑修主角的标准出生地。",
+  kv:[["郡县","六郡三十八县：临淄·即墨·北海·岱郡"],["山川","岱岳余脉·勃海·胶水"],["关隘","穆陵关（剑器南运，设剑卡）"],["势力","青冥剑宗·剑冢看守会·北海盐帮"],["物产","灵铁·青州剑·海盐（供九州三成）"]]},
+ {id:"yu",n:"豫州",cx:820,cy:506,poly:[[700,456],[820,446],[946,456],[936,546],[820,562],[710,546]],
+  line:"天下枢轴，九州唯一无山之州，地利在路",
+  desc:"九州正中、无险可守却四通八达，是官道与九州传送大阵的总枢纽。九条大脉支系在此打结，为阵法修士圣地。道盟与王朝共治枢阳，任何势力在豫州动兵等于向全九州宣战。",
+    kv:[["郡县","七郡四十六县：枢阳·陈留·颍川·汝南"],["山川","淮水上游·颍水·汝水（无大山）"],["关隘","豫州无关——无险可守故天下共护"],["势力","千机阁·九州传送大阵司·白鹿书院分院"],["物产","傀儡·阵盘·转运·粮食"]]},
+ {id:"xu",n:"徐州",cx:1002,cy:560,poly:[[946,456],[1056,522],[1082,602],[960,626],[936,546]],
+  line:"丹道之乡，地火支脉，火属灵气冠绝九州",
+  desc:"土厚水深、地火纵横，地下火脉是丹炉天然之火。天下六成低阶丹药出自徐州，丹霞阁为丹修上宗、『活人一脉』之首，与昆吾器并称『徐炉昆鼎』。",
+  kv:[["郡县","七郡四十四县：彭城·下邳·琅琊·萧郡"],["山川","云龙山·泗水·吕梁山余脉"],["关隘","壶关（壶关一闭，洛邑丹价三日翻番）"],["势力","丹霞阁·五行观·药王谷徐州分舵"],["物产","丹药·宝材·丹炉·药材"]]},
+ {id:"yong",n:"雍州",cx:582,cy:430,poly:[[470,330],[610,314],[690,360],[700,470],[710,546],[600,522],[500,492],[460,400]],
+  line:"山川体修，九州最像堡垒的一州，雍鼎有裂纹",
+  desc:"山川险固、土厚金坚，土金双脉厚重，体修淬体效率上浮。雍北枝断脉与雍鼎裂纹叠加，灵气近百年持续衰减。九州兵力最盛（镇军九万），明面防北荒、实则看鼎。",
+  kv:[["郡县","八郡五十二县：岐山·咸阳·陇西·北地"],["山川","岐山·陇山·雍水·雍北高原"],["关隘","大散关·萧关·函谷关"],["势力","磐溪宗·雍州武库·古雍氏"],["物产","体修兵源·重兵器·寒铁·军马"]]},
+ {id:"liang",n:"梁州",cx:586,cy:566,poly:[[460,400],[500,492],[600,522],[710,546],[692,642],[560,652],[470,562]],
+  line:"星辰高原，海拔最高、离星辰最近",
+  desc:"高原之地、天清气澈，星辰支脉为全天下星辰之力最浓处。州府正中为上古星陨遗迹星坑，方圆十里禁飞。星髓阁是造髓境功法唯一公开传承地。",
+  kv:[["郡县","五郡三十一县（最少）：星落·汉中·武都·阴平"],["山川","昆仑余脉东段·江水源头·星坑"],["关隘","剑阁道·阴平小道"],["势力","星髓阁·观星台·星坑看守所"],["物产","星辰砂（独产）·星纹玉·高原灵畜"]]},
+ {id:"jing",n:"荆州",cx:758,cy:612,poly:[[692,642],[710,546],[820,562],[832,666],[720,676],[640,660]],
+  line:"云梦神泽，全天下最养识海之地",
+  desc:"云梦泽横亘州南、方圆三千里，湖中有湖、雾中有雾，全年雾日过二百。神道修士在此修炼熟练度上浮一成。混洞道宫悬于雾海之上，药王谷总舵、云梦泽氏灵田群在此。",
+  kv:[["郡县","八郡五十一县：郢都·长沙·武陵·南郡·江夏"],["山川","云梦泽·江水·衡山余脉·巫山"],["关隘","荆门·城陵矶"],["势力","混洞道宫·药王谷总舵·云梦泽氏"],["物产","神品灵植·灵鱼·雾珠·湘竹"],["驻防","荆州水军四万（唯一水军强于镇军）"]]},
+ {id:"yang",n:"扬州",cx:952,cy:636,poly:[[820,562],[936,546],[960,626],[1092,642],[1082,702],[850,702],[832,666]],
+  line:"鱼盐商都，运河枢纽，九州漕运的心脏",
+  desc:"水网纵横、东临大海，九州郡县最多（九郡六十二县）。广陵是全天下散修密度最高的城市、散社总坛所在，穿越者想混江湖就落广陵。",
+  kv:[["郡县","九郡六十二县（最多）：广陵·吴郡·会稽·丹阳·楚州"],["山川","运河·淮水·震泽·天目山余脉"],["关隘","瓜洲渡·明州港"],["势力","听虚寺·惊鸿剑派·长春谷·漕帮"],["物产","商贸·符箓·灵食·灵蚕丝·扬州镜"]]}
+];
+/* ============================================================
+   四、图记 PLACES（中洲）  cat 见 CATDEF
+============================================================ */
+const PLACES=[
+/* —— 三都 & 州治 —— */
+P("安邑",800,388,"cap","冀州","冀州·河东郡","帝都 · 大禹王朝皇城，政治中心",
+ "皇城居中，冀鼎与冀龙脉脉眼皆在城下。城内分十二坊：东贵西富、南匠北军；选仙台在城南，每三年一开试灵大典。",
+ [["规制","九郡五十四县拱卫，羽林军三万环护"],["物价","九州最贵，临街铺面年租八百下品灵石"],["铁律","城内禁飞、三鼓夜禁、见官下马"]],
+ "安邑卖的不是货，是『皇城根下』四个字。"),
+P("洛邑",768,440,"city","冀州","冀州·洛邑郡","商都 · 万宝楼总号与通宝钱庄总部，经济中心",
+ "坊市连街三十里，三十六街按行当分街，认街不认人。全九州唯一有合法夜市的城市，由万宝楼担保、道盟设夜市监。九州行情以洛邑为锚。",
+ [["名街","万宝街·通宝巷·丹器符植材书六街"],["夜市","唯一合法夜市，明市夜市一墙之隔"],["行情","各地报价『照洛邑价减两成』"]],
+ "票在石在，票失石没。"),
+P("雷泽城",976,412,"city","兖州","兖州·雷泽郡","兖州州府 · 环泽五城之首，雷修聚集地",
+ "环雷泽五城皆以『雷』名：雷泽城、雷阴、雷口、雷津、雷陂。渡劫者最大、拾雷人莫惹、雷雨天不收衣服是三条不成文规矩。",
+ [["要地","神霄阁·雷泽渡劫场·猎人盟总部"],["特产","雷劫之液·雷纹石·泽鱼"],["建筑","屋顶皆覆雷纹瓦导电入地"]]),
+P("临淄",1056,470,"city","青州","青州·临淄郡","青州州府 · 剑市与海市并存",
+ "剑市沿胶水十里，每月十五开论剑会，低阶修士可自由切磋。海船坊、盐场环绕，青州尚武之风尽萃于此。",
+ [["要地","青冥剑宗·剑冢群门户"],["风物","孩童十岁前必佩木剑，嫁女必备压箱剑"]]),
+P("彭城",986,566,"city","徐州","徐州·彭城郡","徐州州府 · 丹铺一条街，空气中常年药香",
+ "云龙山为地标，泗水穿城、运药船昼夜不息。全九州最活跃的丹师雇佣市场，散修丹师在此接单最容易。",
+ [["要地","丹霞阁外院·五行观"],["风物","『火候到了』既指丹术也夸人稳妥"]]),
+P("枢阳",816,506,"city","豫州","豫州·枢阳郡","豫州州府 · 九州传送大阵主阵所在",
+ "天下官道与传送阵枢纽，九州州府一日可达。茶馆是全九州情报最灵通处，靠窗第三桌常年被风媒以五倍价包下。",
+ [["要地","千机阁·传送大阵司"],["传送","一次百枚中品灵石，只运有道盟路引之人"]],
+ "一条消息从东洲传到豫州只要三天，传遍九州只要十天。"),
+P("岐山",600,432,"city","雍州","雍州·岐山郡","雍州州府 · 城墙即山壁的体修之城",
+ "雍州镇军九万为九州最盛，雍州武库为朝廷最大兵械储备库。每年一度『扛鼎会』，凡人武者以撼鼎座一角为荣。",
+ [["要地","磐溪宗·雍州武库·古雍氏"],["暗线","雍鼎裂纹，驻军明面防荒、实则看鼎"]],
+ "宁挨三拳，不丢一鼎。"),
+P("星落",600,512,"city","梁州","梁州·星落郡","梁州州府 · 星坑所在的观星之城",
+ "州府正中为上古星陨遗迹星坑，传说坑底沉着未燃尽的星，方圆十里禁飞。夜里星光够亮，不用点灯也能走路。",
+ [["要地","星髓阁·观星台·星坑看守所"],["风物","起名多用星辰枢斗，靠大星儿小星儿区分"]]),
+P("郢都",718,606,"city","荆州","荆州·郢都郡","荆州州府 · 建在水上桩城之上",
+ "云梦泽水雾之国的中心，舟船为马、桥梁为街。雾里行船的本事天下第一，辨向靠水声不靠眼睛。",
+ [["要地","混洞道宫·药王谷总舵·云梦泽氏"],["婚俗","雾中迎亲，新郎凭歌声找船"]],
+ "雾里看不见的，不是路，是人心。"),
+P("广陵",906,640,"city","扬州","扬州·广陵郡","坊市之都 · 九州最大散修集散地",
+ "沿运河十里，摊位八千余、固定铺面两千余。蜀冈福地是全天下唯一『散修共有』的福地。散修多、骗术多、机会多。",
+ [["要地","散社总坛（蜀冈福地）"],["铁律","坊市之内禁私斗，出了坊市生死自负"],["标配","早茶一壶两笼，是情报集散最小单位"]],
+ "穿越者想混江湖，落广陵。"),
+/* —— 郡县（次级聚落，增强密度） —— */
+P("邙山郡",732,408,"jun","冀州","古墓群所在","鬼市流动开市点",
+ "冀州古墓群所在，鬼市按月流动于此，是阴修与旧货客的灰色交汇。",[["关联","洛邑邙山福地（无主）"]]),
+P("渤海郡",906,360,"jun","冀州","海盐与漕运码头","", "冀东濒海之郡，海盐与漕运并盛，大陆泽灵米由此装船。",[]),
+P("上党郡",662,398,"jun","冀州","太行山道","通雍州要路", "太行山中的高地郡城，控扼井陉要道。",[]),
+P("东阿郡",930,438,"jun","兖州","粮产区","", "雷泽以西的粮产郡，泽鱼与粮米在此集散。",[]),
+P("须昌郡",1012,448,"jun","兖州","济水码头","", "济水货运线上的码头郡城。",[]),
+P("即墨郡",1102,446,"jun","青州","海船坊聚集","『青州船』产地", "青州船的造船之乡，船坞连绵。",[]),
+P("北海郡",1112,500,"jun","青州","盐场与渔港","", "北海盐帮根基所在，供九州三成海盐。",[]),
+P("岱郡",1040,436,"jun","青州","岱岳脚下","剑冢群门户", "岱岳剑冢群的进山门户，剑修往来不绝。",[]),
+P("下邳郡",940,602,"jun","徐州","灵米与药材集散","", "泗水下游的集散郡城。",[]),
+P("琅琊郡",1046,602,"jun","徐州","滨海海药产地","", "滨海郡城，海药与丹材在此上岸。",[]),
+P("萧郡",930,544,"jun","徐州","火脉最密","丹霞阁外炉区", "地火火脉最密之处，丹霞阁外炉区所在。",[]),
+P("陈留郡",760,484,"jun","豫州","粮仓","", "豫州大粮仓，驿路四通。",[]),
+P("颍川郡",862,488,"jun","豫州","书院儒生聚集","『颍川多书生』", "儒生与书院云集，白鹿书院分院在此。",[]),
+P("汝南郡",802,548,"jun","豫州","驿站总铺","天下驿路里程起点", "天下驿路由此分计里程，铺递如网。",[]),
+P("咸阳郡",602,384,"jun","雍州","古战场遗址群","雍北冢群", "雍北古战场遗址与冢群所在，法猎人常至。",[]),
+P("陇西郡",520,432,"jun","雍州","牧马地","军马与灵马产地", "陇右牧马郡，雍州军马多出于此。",[]),
+P("北地郡",642,352,"jun","雍州","直面北荒的前线郡","民风最悍", "雍州北大门，民风彪悍，萧关驻军两万。",[]),
+P("汉中郡",622,588,"jun","梁州","江水上游","栈道与山田", "群山间的山田郡，剑阁栈道由此入山。",[]),
+P("武都郡",540,560,"jun","梁州","氐羌杂居","山地猎户之乡", "高原山地猎户郡，阴平小道在其西。",[]),
+P("阴平郡",512,522,"jun","梁州","通西域北道隘口","", "梁州西北隘口，偷渡阴平为军家必争。",[]),
+P("长沙郡",772,642,"jun","荆州","湘水上游","灵竹产地", "湘水之畔，湘竹（符笔上品笔杆）产地。",[]),
+P("武陵郡",662,618,"jun","荆州","群山","巫祝残族的人间接口", "荆西山群，是南荒巫祝残族与中原往来的接口。",[]),
+P("南郡",700,578,"jun","荆州","江北粮仓","", "江水北岸的粮仓郡城。",[]),
+P("江夏郡",816,588,"jun","荆州","江水汉水交汇","水军大营", "两江交汇要冲，荆州水军大营所在。",[]),
+P("吴郡",980,678,"jun","扬州","灵蚕丝产地","", "太湖之畔，灵蚕丝（符纸法袍原料）产地。",[]),
+P("会稽郡",1048,672,"jun","扬州","海船与海商","", "东南海商郡，明州港的腹地。",[]),
+P("丹阳郡",906,682,"jun","扬州","铜镜铜器","『扬州镜』天下闻名", "丹阳铜器与扬州镜的铸造地。",[]),
+P("楚州郡",856,612,"jun","扬州","漕运咽喉","淮水入运河之口", "淮水入运河处，漕帮重镇。",[]),
+/* —— 关隘渡口 —— */
+P("井陉关",668,360,"pass","冀州","太行八陉之一","雍冀咽喉", "车不得方轨、骑不得成列的太行险陉。",[]),
+P("孟津渡",790,424,"pass","冀州","河水第一渡口","洛邑北门", "王朝设渡司收渡税，为河水第一要渡。",[]),
+P("雷口关",966,380,"pass","兖州","雷泽北口","进雷暴带唯一官道", "入雷泽猎场者登记造册、出关验货抽税，设『雷卡』。",[]),
+P("穆陵关",1078,514,"pass","青州","青徐山隘","剑器南运必经", "凡青州剑器出关，须验剑阁出品烙印，设『剑卡』。",[]),
+P("壶关",932,522,"pass","徐州","徐豫隘口","丹药西运咽喉", "壶关一闭，洛邑丹价三日翻番。",[]),
+P("荆门",648,634,"pass","荆州","江水出三峡之口","荆州西门", "荆门不闭，郢都难安。",[]),
+P("城陵矶",772,576,"pass","荆州","云梦泽北口","水军巡防重地", "云梦泽北门锁钥，水师巡防要冲。",[]),
+P("瓜洲渡",882,618,"pass","扬州","运河与江水交汇","漕运锁钥", "瓜洲一堵，九州粮贵。",[]),
+P("剑阁道",638,550,"pass","梁州","栈道天险","入蜀唯一大道", "一夫当关、万夫莫开的原型地。",[]),
+P("阴平小道",528,548,"pass","梁州","偷渡之路","军家必争", "绝壁间的偷渡险道，与剑阁一明一暗。",[]),
+P("大散关",506,454,"pass","雍州","雍州西大门","丝路出关第一关", "丝路出雍州的第一座雄关。",[]),
+P("萧关",622,332,"pass","雍州","雍州北大门","防北荒军事要塞", "驻军两万，直面雍北高原与北荒冻土。",[]),
+P("函谷关",692,410,"pass","雍州","雍冀天险","『一夫当关』另一原型", "雍冀之间的深谷天险。",[])
+];
+/* ============================================================
+   五、势力图记：圣地 / 上宗中宗 / 世家 / 商帮 / 魔道
+============================================================ */
+PLACES.push(
+/* 四大圣地 */
+P("混元道山",836,350,"holy","冀州","冀州·嵩岳","四大圣地 · 形神双修正统",
+ "整座嵩岳即是山门，山体被历代双修大能道韵浸染成道场。上山无门禁，但每一步的道韵压力就是门禁，心不诚者走三步便想下山。",
+ [["镇世之法","《形神合炼·混元录》道阶下品"],["地位","道盟总坛量天台同在嵩岳"],["特色","弟子最少、成材率最高，道山十年抵世百年"]]),
+P("混洞道宫",746,612,"holy","荆州","悬于云梦泽雾海之上","四大圣地 · 神道圣地",
+ "悬浮于云梦泽雾海之上的神道道场，藏『长明寂照灯』，与弱水流沙西海古城的照本之镜同源。",
+ [["镇世之法","神道混洞一脉道阶传承"],["地位","最养识海，云梦洞天为其外院"]]),
+P("太虚剑宗",1376,344,"holy","东洲","东洲·剑门岛","四大圣地 · 剑修圣地，孤悬海外",
+ "剑门岛孤悬东洲北端海外，为天下剑修朝圣之地。内门弟子成年礼须独自猎一头同阶海兽，取其骨为剑穗。",
+ [["镇世之法","剑道道阶传承"],["辖地","剑门洞天·剑门十三礁·剑门坊市"]]),
+P("混元圣体宗",232,302,"holy","西域","西域西北·不周山墟","四大圣地 · 体修圣地，以断柱为试炼",
+ "以不周山断柱为山门与试炼场，入门须扛住第一柱威压一炷香，号『扛天桩』。规矩是伤而不救——扛桩时被救，即宣告此生与圣体无缘。",
+ [["镇世之法","圣体一脉道阶传承"],["暗线","历代仅两人到过柱根，回报：柱下有物，物在撑天"]]),
+/* 十二上宗（有明确地理者） */
+P("神霄阁",968,426,"sect","兖州","兖州·雷泽","雷修上宗 · 雷泽渡劫场经营者",
+ "雷法一脉上宗，经营雷泽渡劫场，是『拾雷人』的发包方。",[["镇派","雷法天阶传承"],["规模","约四千人，化躯一、铸脏七"]]),
+P("落霞山庄",948,446,"sect","兖州","兖州","符箓中宗 · 雷符特供方",
+ "兖州符箓中宗，雷符的专门供给方。",[]),
+P("青冥剑宗",1064,458,"sect","青州","青州·岱岳","剑修上宗 · 剑冢群看守者",
+ "太虚剑宗之下的青州剑脉，剑冢群看守者、论剑会主办方。",[["镇派","剑道天阶"],["规模","约七千人"]]),
+P("丹霞阁",976,540,"sect","徐州","徐州·丹霞洞天","丹修上宗 · 『活人一脉』之首",
+ "天下丹道之首，规矩是『丹师见死不救者逐出师门』。护丹队丹在人在，劫丹者追至天涯。",[["镇派","天阶丹方三部"],["规模","约八千人"]]),
+P("五行观",1004,586,"sect","徐州","徐州","体修丹修共朝的圣地",
+ "《五行铸脏经》传承地，五脏五行修炼的标准教材出处。",[["镇派","天阶下品"],["规模","约五千人"]]),
+P("千机阁",812,494,"sect","豫州","豫州","傀儡一脉祖庭",
+ "偃师传承的机关傀儡祖庭，持『机关心』信物，周饶人技术顾问常驻。",[["镇派","傀儡天阶"],["规模","约五千人"]]),
+P("磐溪宗",616,454,"sect","雍州","雍州","体修中坚 · 朝廷武监师资库",
+ "《磐石锻骨录》传承地，军阵教头多出于此，是朝廷武监的师资库。",[["规模","约九千人"]]),
+P("星髓阁",596,498,"sect","梁州","梁州·星辰洞天","造髓境功法唯一公开传承地",
+ "《星髓换命典》天阶中品传承，与玉泉矿脉利益深度绑定，星陨秘境是其命根子。",[["规模","约三千人"]]),
+P("观星台",586,530,"sect","梁州","梁州","道盟传讯司直属天象机构",
+ "与朝廷钦天监一套人马两处挂牌，观测星象、排算星辰移位与秘境之期。",[]),
+P("药王谷",698,630,"sect","荆州","荆州","医修上宗 · 活人一脉",
+ "天下医道总脉，弟子行走天下无人敢动——『伤活人一脉者罪加一等』。网络遍及九州，郢都云梦口常设义诊。",[["规模","约六千人"]]),
+P("云梦泽氏",762,600,"family","荆州","荆州·云梦泽","五大世家 · 九州最大灵田群",
+ "以血脉承《泽云聚灵诀》，血饲灵植之法独步天下，掌云梦三十六陂灵田。家训：苗比人娇，人对苗好，苗才养人。",[["家业","灵田三百陂，修士约八百"]]),
+P("听虚寺",918,650,"sect","扬州","扬州","神念名宗 · 禅寺建制不设山门",
+ "《听虚观澜经》传承，僧俗并收、不设山门，宗内藏天阶残篇。",[["规模","约四千人"]]),
+P("惊鸿剑派",986,650,"sect","扬州","扬州","剑修中宗",
+ "扬州剑修中宗，传《惊鸿剑诀》。",[]),
+P("长春谷",884,668,"sect","扬州","扬州·长春洞天","灵植上宗 · 天下田植技术最大输出方",
+ "《青木长春功》一脉加灵植艺，天下最大『田植』示范基地，与云梦泽氏长期合作。",[["规模","约四千人"]]),
+P("白鹿书院",814,406,"sect","冀州","冀州·嵩岳旁","儒修启蒙 · 试灵大典协办方",
+ "儒家白鹿书院，儒修启蒙之地、颍川多书生的源头，下设秘窟养浩然气。",[]),
+P("昆吾剑坊",252,382,"sect","西域","西域·昆吾山","以器立宗的兵材上宗 · 天下兵修朝圣地",
+ "炼器传承立宗（非功法立宗），观火五观正统，昆吾赤铜为血品宝材之首。东洲剑与西域器并称天下两大兵源。",[["规模","约六千人"],["地宫","昆吾地宫藏祖炉"]]),
+P("御兽谷",832,850,"sect","南荒","南荒·万兽山脉外围","御兽上宗 · 人妖两界的翻译官",
+ "《万灵语》御兽秘传，万灵之约的人族执行方，编纂《万灵谱》（历三万年底稿全出自白泽口述）。历代谷主上任须向山主会递巡天帖。",[["规模","约三千人"]]),
+/* 五大世家（余者） + 商帮行会 */
+P("金沙陀氏",302,506,"family","西域","西域丝路","五大世家 · 丝路最大商队",
+ "家传《辨砂经》辨材秘术，驼队三百支，丝路即家路、商队即族地，族谱记在驼铃上。玉门洞天为天下独例的世家驻洞。",[["家业","驼队三百支，修士约五百"]]),
+P("临海军氏",1466,562,"family","东洲","东洲·临海军港","五大世家 · 垄断鲛符签发",
+ "家传《听潮诀》，掌东洲海商海猎与鲛符签发权（一枚三百下品灵石、只租不卖）。子弟成年礼要在鲛人海国住一年。",[["家业","海商海猎，修士约七百"]]),
+P("北海邢氏",858,196,"family","北荒","北荒·镇北城","五大世家 · 北荒猎门之首",
+ "家传《猎骨功》地阶血品，勘冢令丙令的最大持有者。家训：冢里问你的不是话，是你配不配。",[["家业","修士约六百"]]),
+P("冀州古氏",758,364,"family","冀州","冀州","五大世家 · 守一座无名祖师冢",
+ "族中无人修得过高境界，却守着一座无名祖师冢（冢田三百亩、朝廷免税）。道盟历代盟主上任前都要去古氏祖祠上一炷香。全书级暗线接口。",
+ [["家业","修士不足百"],["暗线","守冢人不知自己在守什么，才最可怕"]]),
+P("万宝楼",776,448,"guild","冀州","冀州·洛邑","天下最大拍卖寄卖行 · 总号",
+ "只做两件事：拍地阶以上真货、卖有鉴宝帖的放心货。楼规：无帖之物不入楼门。东家历代只知姓『陶』，掌握全天下地阶以上宝物的流通记录。",[["分号","九州州府与三大坊市皆有"]]),
+P("猎人盟总部",984,432,"guild","兖州","兖州·雷泽城","法猎人/宝猎人松散行会",
+ "只管三件事：发勘冢令（与战司联署）、明码收购遗物、抚恤战死猎人遗属。等级铁铜金银玉，玉牌史上仅七块、现存三块。",[["分舵","北荒南荒边城、东洲海港"]]),
+/* 魔道残党 */
+P("血河坛",1004,168,"demon","北荒","怨气海边缘","魔道三宗 · 血河宗准山门",
+ "以怨念掩盖血气的血河宗祖坛，禁司探子进去过没出来过。血河宗三宗最富，掌黑市洗钱与血丹走私，夜市抽成三成经其手。",
+ [["魔功","《血河吞源诀》血祭一脉"],["渗透","收购走投无路者自愿卖的血，钻律法灰色地带"]]),
+P("阴煞教",758,118,"demon","北荒","北荒冻土裂缝","魔道五脉 · 采地底阴煞",
+ "教义本身不违法、行为违法，道盟对其『盯着』。教徒躲在各处冻土裂缝里。",[]),
+/* —— 四域城邑 / 港口 / 部族 —— */
+P("昆吾城",250,382,"city","西域","西域·东南昆吾山","天下兵修朝圣城",
+ "昆吾剑坊山门所在，赤铜矿脉之眼，昆吾洞天即在此。",[]),
+P("楼兰",300,500,"city","西域","西域丝路","丝路第一大绿洲城邦",
+ "金沙陀氏商队总补给站，玉门洞天庇护往来商队。",[]),
+P("高昌",205,562,"city","西域","西域丝路中段","火井洞天门户",
+ "丝路中段绿洲，沙漠之下有地火火脉之眼。",[]),
+P("龟兹",250,642,"city","西域","西域丝路西段","乐舞与音律修士之乡",
+ "音律一脉在西域最盛之处，胡旋与梵音并存。",[]),
+P("不周城",234,330,"city","西域","西域西北","混元圣体宗对外门户",
+ "圣体宗弟子在此换货、外接访客，雄峰洞天为其外围。",[]),
+P("剑门岛",1376,344,"city","东洲","东洲北端海外","太虚剑宗山门岛",
+ "孤悬海外的剑修圣地，剑门洞天与十三礁环绕。",[]),
+P("临海军港",1466,560,"port","东洲","东洲中部海岸","东洲最大商港 · 鲛符签发地",
+ "临海军氏大本营，东洲海商总枢，沧澜洞天由军氏与鲛人共管。",[]),
+P("明州港",1320,642,"port","东洲","东洲南岸","出海第一港 · 『明州船』之乡",
+ "海船坊之乡，明州船可载千人；海船须在此领船牌。",[]),
+P("泉城",1402,668,"city","东洲","东洲南端","南洋贸易起点",
+ "南通南海火山带火鲸猎场的港城，海门洞天为火鲸季前哨。",[]),
+P("烟岛",1514,452,"city","东洲","东洲外海","群岛 · 海商避风密谈地",
+ "东洲海商议会所在，烟岛洞天为中立避风港。",[]),
+P("鲛宫",1206,432,"city","东海","东海·鲛人海国","珊瑚与避水珠筑成的海底城",
+ "珠民、绡匠、王庭武士三等社会，替人族看守归墟外围。鲛人每泣一珠折寿一年，贸易鲛绡、避水珠、鲛符。",[["军力","鲛人海国王庭十万水军"]]),
+P("镇南城",700,778,"city","南荒","南荒边城","边城三城之一",
+ "城墙以内是人族律法、城墙以外是万灵之约。驻军、猎人盟分舵、御兽谷联络处、万灵坊市四位一体。末次大潮时两破一存，立有战死碑。",[]),
+P("平蛮城",832,770,"city","南荒","南荒边城","边城三城之一", "直面万兽山脉东段的军镇边城。",[]),
+P("望瘴城",952,782,"city","南荒","南荒边城","边城三城之一 · 直面瘴海", "最靠近瘴海之眼的前线边城，抗瘴丹药消耗极大。",[]),
+P("羽人谷",872,802,"city","南荒","南荒·山脉深处","上古残族 · 羽民国",
+ "身生羽翼的羽民隐国，羽人天路秘境是接触羽民的唯一通道，每年秋分开启。",[]),
+P("巫祝残族",758,918,"tribe","南荒","瘴海中层","《楚辞·九歌》一脉的巫道余绪",
+ "世代居于瘴海中层、外人难解其抗瘴之法，是南荒最大的谜之一。十年一祭，瘴海之眼浮出瘴珠，巫祝取之祭九歌。",[]),
+P("镇北城",862,178,"city","北荒","北荒","北荒唯一大城 · 冢货集散地",
+ "法猎人、宝猎人最集中之处，冢货市专做遗迹出土物的登记与初拍（须勘冢令存根）。",[["要地","北海邢氏·战尘洞天·镇北福地"]]),
+P("博父部",1012,132,"tribe","北荒","北荒东部雪原","上古残族 · 博父巨人部",
+ "夸父后裔的雪原游牧巨人，与雪原妖兽三代互不越界。至今不信烛龙已死，只说『它在睡』，雪原洞天是其与人族换货之地。",[]),
+P("北荒行营",902,206,"guild","北荒","焚法古战场边缘","道盟战司北荒行营",
+ "管制古战场、签发勘冢令、巡守怨气海，战尘洞天为门户。",[])
+);
+/* ============================================================
+   六、十大禁地（八荒）
+============================================================ */
+PLACES.push(
+P("建木墟",618,674,"ruin","中洲西南","广都之野","禁地之一 · 天地之梯的枯骸",
+ "万米巨木化石矗立荒野、周长九里，断口如削——不是枯死，是被『斩』断。墟内时空错乱，走三天可能只过一炷香，也可能一步跨过十年。",
+ [["典籍","《淮南子》建木在都广，众帝所自上下"],["条件","化躯以下不得入，以上需守者点头；三百年获准七人、出四人"],["守者","建木守者（隐世传承）"]],
+ "归者皆疯，只反复说：树还在长。三年前枯骸上现一点绿芽（悬案·建木新芽）。"),
+P("昆仑墟",98,470,"ruin","西域极西","西海之滨","禁地之二 · 上古仙都废墟",
+ "墟顶有瑶池残迹、琅玕神树犹存，无人主持的护城之阵已自行运转数万年，入者被视为入侵者，考验层层递进。",
+ [["典籍","《山海经》昆仑之虚方八百里高万仞"],["守者","三头遗民（不足百人），每甲子琅玕会"],["折损","有载闯墟者十九人无一生还"]],
+ "三头遗民守的到底是树，还是树下埋着的东西？"),
+P("归墟",1558,642,"ruin","东海之极","万水所归的无底之壑","禁地之三 · 鲛人海国圣地与禁地合一",
+ "天下江河皆注于此而水不增不减。壑口万水漩涡，化躯以下靠近即被卷入。鲛人历代下潜最深处只带回一句刻痕。",
+ [["典籍","《列子·汤问》渤海之东有大壑名曰归墟"],["守者","鲛人海国王庭十万水军"],["铁则","汲渊之乱后立『地不扰渊事』"]],
+ "水在这里是活的。传说壑底有永不沉没的『不沉之舟』。"),
+P("幽都",800,30,"ruin","北荒极北","万魂所归的魂门","禁地之四 · 亡魂归处与鬼修户籍机关",
+ "生人入魂门，魂会被『归』掉——不是死，是魂被收进鬼籍、肉身成空壳。鬼修持鬼牌入外垣登记，生人须持道盟、幽都双印问魂令。",
+ [["守者","幽都守者（都主一人、都使若干）"],["旧案","魂门夜启事件后建立鬼籍制度"],["守兽","角虺（雄虺九首之脉）"]],
+ "近十年野鬼暴增，都主破例传话：有人在收魂。（悬案·鬼籍异动）"),
+P("汤谷扶桑",1502,228,"ruin","东极海外","十日沐浴的神木之岛","禁地之五 · 金乌遗焰不灭",
+ "扶桑树高万丈，九日坠痕犹在，枝上仍燃金乌遗焰，化躯以下近之即焚，焰中偶现金乌虚影、灼伤神魂。每三百年落屑一次，道盟组织『拾焰』。",
+ [["典籍","《山海经》汤谷上有扶桑，十日所浴"],["折损","九次拾焰去九十一人归五十四人"]],
+ "有拾焰者发誓看见树顶有一点微光——第十个日？记录此页空白。"),
+P("不周山墟",184,292,"ruin","西域西北","断折的天柱","禁地之六 · 混元圣体宗镇山之地",
+ "柱身斜插大地、断口指天、柱根深入地底万丈，柱根周围是全天下土属灵气最浓处。攀爬者每上一千丈威压倍增。",
+ [["典籍","共工怒触不周山，天柱折、地维绝"],["守者","混元圣体宗（圣地即守卫）"],["试炼","扛天桩：扛第一柱威压一炷香方可入门"]],
+ "柱下有物，物在撑天。"),
+P("焚法古战场",982,150,"ruin","北荒中部","三百年大战遗迹（半禁地）","禁地之七 · 剑冢器坟如林、怨气海沉底",
+ "焚法之劫最后一役『怨气海之战』，双方战死逾三十万。冢灵为战死者残魂与兵器结合体，无意识重复生前最后一击。持勘冢令方可入指定区域。",
+ [["守者","道盟战司北荒行营＋守冢人网络"],["勘冢令","丙令外围／乙令指定冢区／甲令怨气海边缘（五万年仅九张）"],["折损","持令入冢四万余人，归者七成"]],
+ "怨气海最深处，魔道联军帅旗还插在那里，有人说旗还在飘。"),
+P("弱水流沙",88,624,"ruin","西域极西","鸿毛不浮的环带之海","禁地之八 · 水会『拽』人的流沙",
+ "不是浮力小，是水会『拽』，飞鸟难过。水中沉着西海古城，偶有古城幻影浮出海面，见者十有八九想走过去。",
+ [["典籍","《山海经》其下有弱水之渊环之"],["折损","十七次渡水去二百三十一人归四人"],["关联","城主府照本之镜与混洞道宫长明寂照灯同源"]]),
+P("瘴海之眼",800,976,"ruin","南荒最南","毒瘴千年不散的深渊之眼","禁地之九 · 传说相柳残躯沉底",
+ "瘴气分三层：外层毒瘴（铸脏可抗）、中层蚀瘴（化躯可抗）、内层腐瘴（归真亦需护持）。瘴海之水能蚀法宝之纹。",
+ [["守者","封豨（外围）＋瘴鳄群（中层）＋睡客（深处）"],["条件","人妖两界双重禁入，唯巫祝十年一祭"]],
+ "相柳九首被斩了几首？山主会内部说法：斩八留一，留下的那首还在瘴海底呼吸。"),
+P("烛龙雪原",478,58,"ruin","北海冰洋","极光之下的巨脊雪原","禁地之十 · 传说雪原为烛龙脊背",
+ "雪原『山脉』走向与烛龙脊背完全吻合，昼短夜长与其视瞑相应——夜里整片雪原会如胸膛般起伏『呼吸』。",
+ [["典籍","《山海经》烛龙视为昼、瞑为夜"],["折损","唯一归来的拾龙人带回三片血品龙鳞"]],
+ "它翻身的时候，我看见了它的眼睛，它在看着我。"),
+/* 万兽山脉（世界总图上的下钻入口） */
+P("万兽山脉",800,858,"ridge","南荒","纵贯三十万里","妖兽圣地 · 十位八阶化形山主共治（点击下钻九岭一谷）",
+ "万兽山脉纵横三十万里，分九岭一谷，由十位八阶化形山主组成山主会共治。北看天、南看火、西看律、东看棍、中看鼓，黑龙守潭、吞邪守瘴、开灵开门。",
+ [["要地","雷鼓原万灵台（山主会朝会之地）"],["入口","开灵岭·开灵谷（人妖双语界碑）"],["约定","万灵之约：妖不入州，化形以下不入九州地界"]],
+ "九岭政治地理一句话，点此进入子舆图。",[],["九岭一谷"]),
+
+/* ============================================================
+   七、三十六洞天（全）
+============================================================ */
+...[
+["量天洞天",826,358,"冀州·道盟总坛","三十六洞天之首，量天台与最大熟练碑所在，天下宝物定阶权威","道盟直辖，洞天主例由副盟主兼任",1],
+["青冥洞天",1064,448,"青州","剑气洞天，道验碑刻上古剑道道韵","青冥剑宗",1],
+["丹霞洞天",974,528,"徐州","地火洞天，炼丹师借火圣地","丹霞阁",1],
+["雷泽洞天",970,388,"兖州","雷气洞天，渡劫场与拾雷人行会驻地","神霄阁",1],
+["云梦洞天",728,584,"荆州","大泽洞天，雾中藏雾，最养识海","混洞道宫外院",1],
+["星辰洞天",588,538,"梁州","高原洞天，离星辰最近，观星台所在","星髓阁",1],
+["长春洞天",878,656,"扬州","灵植洞天，天下最大田植示范基地","长春谷",1],
+["天枢洞天",816,520,"豫州","阵法洞天，九州传送大阵的阵眼洞天","千机阁＋道盟战司",0],
+["镇岳洞天",612,466,"雍州","土金洞天，体修淬体圣地","磐溪宗",0],
+["昆吾洞天",266,404,"西域","兵材洞天，赤铜矿脉之眼","昆吾剑坊",1],
+["玉门洞天",332,472,"西域丝路","风沙洞天，丝路商队补给庇护所","金沙陀氏（天下独例世家驻洞）",0],
+["流沙洞天",118,602,"西域极西","弱水边缘洞天，观测西海幻影前哨","道盟传讯司",0],
+["铁山洞天",214,328,"西域","矿脉洞天，寒铁与百炼钢之源","道盟宝司矿监",0],
+["火井洞天",196,588,"西域","地火洞天，沙漠之下的火脉之眼","昆吾剑坊分坊",0],
+["雄峰洞天",232,344,"西域","不周山外围洞天，圣体宗对外门户","混元圣体宗",0],
+["听澜洞天",1432,502,"东洲海岸","潮音洞天，神道修士听潮悟道名所","听虚寺下院",1],
+["剑门洞天",1378,358,"东洲剑门岛","太虚剑宗山门洞天，剑修朝圣地","太虚剑宗",0],
+["沧澜洞天",1298,540,"东洲","深海洞天，半在海底（鲛人共筑）","临海军氏＋鲛人海国共管",0],
+["烟岛洞天",1514,466,"东洲外海","群岛洞天，海商避风密谈之地","东洲海商议会",0],
+["扶摇洞天",1410,288,"东洲北端","风属洞天，飞行法器试飞场","道盟礼司",0],
+["海门洞天",1382,692,"东洲南端","南海门户洞天，火鲸季前哨","散岛联盟",0],
+["万灵洞天",602,870,"南荒边缘","人妖两界唯一合法互市之地（万灵之约指定）","御兽谷＋山主会共派",1],
+["雨木洞天",700,832,"南荒外围","神木洞天，南荒神木育苗场","长春谷南分舵",0],
+["巫祝洞天",718,906,"南荒瘴海外围","唯一允许巫祝残族出入的洞天","道盟礼司特批",0],
+["瘴岭洞天",872,892,"南荒","瘴线前哨，抗瘴丹药试验场","药王谷南分舵",0],
+["南山洞天",902,826,"南荒外围","妖兽幼兽开灵观察站","御兽谷",0],
+["冰鉴洞天",768,160,"北荒","封存洞天，血丹咒器魂傀的销毁封存地","道盟禁司直辖，洞天主例为禁司司主",1],
+["战尘洞天",906,194,"北荒古战场边缘","勘冢令签发与冢货登记门户","道盟战司北荒行营",0],
+["极光洞天",1032,108,"北荒","极光洞天，天光砂唯一采集点","道盟宝司",0],
+["玄冥洞天",802,66,"北荒","幽都外垣洞天，鬼籍登记的人间接口","幽都守者",0],
+["雪原洞天",1002,102,"北荒东","博父部与人族换货指定地","博父部＋道盟礼司",0],
+["归墟洞天",1432,472,"东海","鲛人圣洞天，人族持约符方可入","鲛人海国",1],
+["蓬瀛洞天",1278,402,"东海","海岛洞天，东海散修中立坊市","东海散修议会",0],
+["炎鲸洞天",1182,772,"南海","火山洞天，火鲸猎场指挥所","散岛联盟",0],
+["弱水洞天",122,662,"西海","西海唯一洞天，建在弱水环带外沿礁盘","道盟传讯司观测站",0],
+["冰洋洞天",562,92,"北海","冰山洞天，捕鲸采冰魄补给站","北海猎团",0]
+].map(a=>P(a[0],a[1],a[2],"dong",a[3],"",a[4],a[5],[["十二名洞天",a[6]?"★ 名列十二名洞天":""]])),
+
+/* ============================================================
+   八、七十二福地选录（十八处）
+============================================================ */
+...[
+["嵩阳福地",806,362,"冀州","混元道山下院","双修秘典入门弟子选拔地"],
+["雷泽西福地",944,426,"兖州","落霞山庄","雷符原料产地"],
+["岱宗福地",1034,450,"青州","青冥剑宗外院","剑冢群门户"],
+["彭山福地",966,578,"徐州","五行观","地火最稳的丹房群"],
+["云梦三十六陂",776,616,"荆州","云梦泽氏","灵田群核心，陂陂有阵"],
+["广陵蜀冈",908,626,"扬州","散社总坛","全天下唯一散修共有的福地"],
+["枢阳北福地",834,490,"豫州","千机阁","傀儡试验场"],
+["星落南福地",586,554,"梁州","观星台","星纹玉产地"],
+["岐山福地",610,444,"雍州","磐溪宗","军阵教头演武场"],
+["剑门十三礁",1358,370,"东洲","太虚剑宗","外门弟子磨剑之地"],
+["丝路十二泉",322,528,"西域","各绿洲城邦","绿洲灵脉之眼，商队命脉"],
+["镇南福地",702,792,"南荒边城","御兽谷","边城猎人休整地"],
+["镇北福地",854,210,"北荒边城","猎人盟","冢货初鉴点"],
+["洛邑邙山",730,416,"冀州","无主（古墓群）","鬼市流动开市点"],
+["郢都云梦口",706,598,"荆州","药王谷","医修义诊之地"],
+["临淄海眼",1096,508,"青州","临海军氏","出海前祭海台"],
+["广都福地",598,666,"中洲西南","建木守者","建木墟外围守者村落"],
+["洛邑南市",782,452,"冀州","通宝钱庄","唯一钱庄自持福地——金库即灵脉"]
+].map(a=>P(a[0],a[1],a[2],"fudi",a[3],"",a[5],"福地是比洞天低一等的灵气节点，多为中小宗门山门、世家祖地。道盟《福地志》在册七十二处，三百年未增新条目。",[["现主",a[4]]])),
+
+/* ============================================================
+   九、十五名秘境
+============================================================ */
+...[
+["剑冢秘境",1044,428,"青州剑冢群之下","地阶·每甲子一开","历代剑修埋剑之地，入者不得夺剑只能『听剑』，剑主动鸣你方可请出"],
+["丹霞旧鼎境",986,588,"徐州地火深处","地阶·灵潮年开","上古丹师炼丹房遗迹，地火最纯处，丹霞弟子在此借火炼丹"],
+["云梦幻境",740,628,"荆州云梦泽雾心","地阶·每年三月开","雾中幻境考验识海，不产宝物产悟性，神道悟道圣地"],
+["昆吾地宫",250,400,"西域昆吾山下","地阶·每甲子一开","上古铸兵坊遗址，昆吾剑坊祖炉在地宫深处"],
+["雷泽仙窟",986,394,"兖州雷泽深处","地阶·雷暴季随机","雷气凝成的临时秘境，拾雷人终极猎场"],
+["星陨秘境",600,528,"梁州星坑之下","天阶·星辰移位时","星辰砂母矿，入内须星髓阁与道盟双令"],
+["万灵古战场",806,814,"南荒山脉深处","天阶·每六百年大潮后","上古人妖之战战场，两族共同入内收殓先骸"],
+["归墟泡影",1482,602,"东海归墟壑口","天阶·不定","归墟水汽凝成的泡影秘境，鲛人圣地"],
+["血河古坛",1006,186,"北荒怨气海边缘","地阶·魔道秘境","魔道三宗共用秘会地，在册未剿（散则难查）"],
+["不周柱影",192,316,"西域不周山墟","天阶·每甲子一开","断柱投影中的秘境，圣体宗弟子在此扛桩进阶"],
+["羽人天路",874,788,"南荒羽人谷上空","地阶·每年秋分","羽民国成人礼秘境，接触羽民的唯一通道"],
+["建木外墟",608,656,"广都之野","天阶·不定","建木墟外围时空错乱缓冲区，守者默认化躯以下可在此迷路三天"],
+["白鹿书院秘窟",822,394,"冀州嵩岳旁","凡阶·试灵大典年开","儒修养浩然气专用秘境，三日出窟须能一言定场"],
+["漕帮水府",900,630,"扬州运河下","凡阶·大潮年开","上古水脉遗迹，须持漕帮令牌，外人不得入"],
+["拾雷人窟",958,420,"兖州雷泽深处","凡阶·雷暴季随机","拾雷人行会祖师窟，非金牌以上不得入"]
+].map(a=>P(a[0],a[1],a[2],"secret",a[3],"",a[5],"秘境是『可以进去但要看时辰』的小空间——禁地无门、秘境有钥。以灵潮/信物/血脉/天象为钥，有承灵上限与开启周期。",[["阶·周期",a[4]]])),
+
+/* ============================================================
+   十、坊市
+============================================================ */
+P("洛邑坊市",772,430,"market","冀州","洛邑","三大都会级坊市 · 官方背景",
+ "天阶以下最全，认帖不认人。鉴宝行—四大行当—拍卖行—器剑阁—灵食茶馆—管理处—当铺锁鲜—地下黑市构成完整产业链。",[["铁律","无帖不入正铺·坊内禁私斗·坊市抽三成"]]),
+P("广陵坊市",910,632,"market","扬州","广陵","三大都会级坊市 · 散修天堂",
+ "沿运河十里、摊位八千，认钱不认帖，货杂水深。失信录每月公布，散修当早报看。",[]),
+P("剑门坊市",1368,356,"market","东洲","剑门岛","三大都会级坊市 · 兵器专场",
+ "认剑不认钱，以剑换剑是最高礼遇。",[]),
+P("万灵坊市",600,882,"market","南荒","南荒边缘","人妖互市 · 认约不认族",
+ "万灵之约指定的人妖合法互市，兽丹兽材集散地，约符面前人妖平等。应客每月十五在坊市茶楼坐一个时辰。",[]),
+P("冢货市",862,208,"market","北荒","镇北城","遗迹出土物专场",
+ "专做冢货登记与初拍，须勘冢令存根，是法猎人宝猎人变现之地。",[]),
+
+/* ============================================================
+   十一、八大悬案（世界级伏笔，独立图层）
+============================================================ */
+...[
+["悬案·焚法之劫真相",982,150,"魔道三宗·道盟","『不是我们要烧法，是有人把法递给了我们』——递法者是谁？全书级暗线、红榜第一。"],
+["悬案·建木新芽",618,674,"建木守者·四圣地","三年前枯骸上现一点绿芽，守者否认，消息已经传开。"],
+["悬案·第九鼎",600,432,"大禹皇族·道盟","雍鼎百年前现裂纹、朝廷秘而不宣，鼎裂则脉乱，雍州灵气确在衰减。"],
+["悬案·万灵续约",800,858,"道盟战司·御兽谷·山主会","六百年大潮将至，山主会主战与守约两派对立，三十年内最大地缘议题。"],
+["悬案·鬼籍异动",800,30,"幽都守者·禁司","近十年野鬼暴增且多在古战场出没，都主：有人在收魂。"],
+["悬案·夜市主人",768,440,"万宝楼·禁司·血河宗","黑市操盘者查无实据，唯一线索：抽成一成流向一座无名祖师冢的香火钱。"],
+["悬案·雍鼎之下",620,472,"大禹皇族·圣体宗","传闻雍鼎下压的不只是灵脉——不周柱根在雍州也有。"],
+["悬案·道盟递法者",826,358,"道盟长老会","若当年有人把法递给魔道，这个人今天还在道盟吗？"]
+].map(a=>P(a[0],a[1],a[2],"case",a[3],"",a[4],"今世秩序四柱（道盟·王朝·圣地·万灵之约）皆现裂缝，八大悬案两两联动、四条主线。悬案的价值在于『悬着』，揭一个够吃三年剧情。",[["牵涉",a[3]]]))
+);
+/* ============================================================
+   十一·补 事无巨细扩充图记：三都坊里 / 道盟朝廷 / 断脉天象 / 海上势力
+============================================================ */
+PLACES.push(
+/* —— 安邑·帝都十二坊（内城入微） —— */
+P("皇城·冀鼎脉眼",800,370,"ward","冀州","安邑十二坊","皇城居中，冀鼎镇冀龙脉脉眼",
+ "大禹皇族所居，冀鼎（九鼎首鼎）与冀龙脉脉眼皆在皇城下，羽林军三万环护，上空有禁空阵，化躯以下飞入即被击落。",[["国器","冀鼎为九鼎之首，镇一州大脉"],["禁军","羽林军三万，军阵最精锐"]],"皇帝只是九鼎的看守者，失德者鼎自晦。"),
+P("选仙台",814,406,"ward","冀州","安邑城南","试灵大典总场 · 可容万人白石高台",
+ "每三年一开试灵大典，平日晒谷。六岁至十六岁孩童以试功玉分五色测禀赋，上选入圣地上宗、中选入州府中宗、下选入王朝武监。",[["流程","报名→初测→复测→放榜→三选，凡七日"],["俗语","一玉定三生"]]),
+P("东贵坊",784,380,"ward","冀州","安邑十二坊","东贵——王公贵族坊，不许开铺面",
+ "皇城东侧贵族聚居，规矩：贵族坊不许开铺面。宗门驻安邑的别院多隐于此。",[]),
+P("西富坊",822,384,"ward","冀州","安邑十二坊","西富——富商坊，寸土寸金",
+ "洛邑来的大掌柜们住这，一间临街铺面年租八百下品灵石，为九州之最。",[]),
+P("南匠坊",802,416,"ward","冀州","安邑十二坊","南匠——官造纸坊与符纸作坊",
+ "安邑官造纸坊年产符纸占九州三成，织造监垄断官营符纸、法袍、旗纛。",[]),
+P("北军坊",782,358,"ward","冀州","安邑十二坊","北军——武监与军属聚居",
+ "王朝武监（军阵修士摇篮）与禁军军属所在，试灵下选者入此历练。",[]),
+/* —— 洛邑·商都三十六街（内城入微） —— */
+P("万宝街",758,432,"ward","冀州","洛邑三十六街","地阶以上宝物拍卖主场，街口立鉴真碑",
+ "万宝楼总号所在，碑上刻历代成交名物名录，是商人的朝圣地。明市与合法夜市仅一墙之隔。",[["规矩","无帖之物不入楼门"],["锚价","九州行情以洛邑为锚"]]),
+P("通宝巷",786,452,"ward","冀州","洛邑三十六街","通宝钱庄总部 · 九州灵石总水闸",
+ "巷口刻石『票在石在，票失石没』。灵石汇兑、票号总枢，洛邑南市金库即灵脉，是唯一钱庄自持的福地。",[]),
+P("三十六行街",748,456,"ward","冀州","洛邑三十六街","丹街·器街·符街·植街·材街·书街·当街",
+ "按行当分街，认街不认人，报出街名车夫不用问第二句。当街专收急卖货、压价三成是行规。",[]),
+/* —— 广陵·散修之城（内城入微） —— */
+P("运河十里坊",920,650,"ward","扬州","广陵","沿运河十里 · 摊位八千余",
+ "固定铺面两千余间，坊市之内禁私斗，出了坊市生死自负。每月公布『失信录』，散修当早报看。",[["铁律","坊内禁私斗·无帖不入正铺·抽三成"]]),
+P("后街",892,660,"ward","扬州","广陵","散修租住区 · 九州消息流通最快之地",
+ "单间月租十五枚下品灵石，隔音差、灵气薄、邻居杂——但每面墙都有耳朵。",[]),
+P("散社总坛",906,618,"guild","扬州","广陵蜀冈福地","全天下散修的互助社",
+ "蜀冈是全天下唯一『散修共有』的福地：谁都可以来，谁都不能占。散社为无宗门修士撑腰、发社牌。",[["地位","散修约五百万，江湖的底色"]]),
+P("漕帮总舵",884,672,"guild","扬州","扬州运河","凡人第一大帮 · 运河百万帮众",
+ "九州漕运六成走水路、七成走运河，漕帮靠这条水吃饭，与水驿、河祠共养运河安靖。",[]),
+/* —— 道盟 / 朝廷 / 枢纽 —— */
+P("道盟总坛·量天台",852,336,"guild","冀州","冀州·嵩岳","修士世界的联合政府兼最高法院",
+ "盟主执中（归真巅峰），下文武二副盟主、长老会十二席、鉴功/鉴宝/禁/战/礼/传讯六司。权力来源一句话：灭法者，天下共击之。",[["六司","鉴功·鉴宝·禁·战·礼·传讯"],["派系","守约六席·开禁四席·主战两席"],["铁律","不收灵脉税"]],"道盟管修行界的规矩，管不了修行界的欲望。"),
+P("九州传送大阵·枢阳主阵",826,520,"guild","豫州","豫州·枢阳","九州传送大阵总枢纽",
+ "以枢阳为枢纽连九州州治，州际一日可达；一次百枚中品灵石、只运有道盟路引之人。九条大脉支系在此打结，是阵法修士圣地。",[["成本","一次≈万枚下品灵石"],["共管","道盟战司＋朝廷兵部"]]),
+P("罗刹堂",856,552,"guild","豫州","豫州","佣兵杀手 · 拿钱办事的灰色劳力",
+ "佣兵与悬赏生态的代表，正邪都雇；接刺杀、护送、讨债、脏活，明码标价，不问缘由只问定金。",[]),
+P("风媒行会",838,478,"guild","豫州","豫州·枢阳茶馆","情报与舆论 · 一条消息值多少钱",
+ "风媒靠卖消息过活，枢阳靠窗第三桌常年被以五倍价包下。一条消息从东洲到豫州三天、传遍九州十天。",[]),
+/* —— 灵脉之伤：五条断脉（焚法之劫账本） —— */
+P("汾枝断脉",664,330,"vein","冀州","冀州西","断脉 · 断口成枯河谷，三千里无灵",
+ "焚法之劫被炸断的十七条灵脉支系之一，断口至今成『枯河谷』，三千里灵气不生，是『上古为何比今世强』的活账本。",[["今状","三千里无灵，绝地"]]),
+P("雷阴枝断脉",1012,356,"vein","兖州","兖州北","断脉 · 雷气泄漏成常年雷暴带",
+ "雷气自断口常年泄漏，反成拾雷人新猎场与雷修淬体之地，祸兮福所倚。",[["今状","常年雷暴带，拾雷人猎场"]]),
+P("云梦南枝断脉",778,672,"vein","荆州","荆州南","断脉 · 水气溃散、半泽化旱",
+ "云梦泽比上古缩小三成，南枝断口处半泽化旱，云梦泽氏灵田被迫北移。",[["今状","云梦泽缩水三成"]]),
+P("昆吾东枝断脉",312,424,"vein","西域","西域","断脉 · 矿脉灵气枯竭，赤铜减半",
+ "昆吾赤铜产量较上古减半，血品宝材之首愈发稀缺，昆吾剑坊深以为痛。",[["今状","赤铜产量减半"]]),
+P("雍北枝断脉",556,366,"vein","雍州","雍州北","断脉 · 与雍鼎裂纹叠加，衰减最剧",
+ "雍北枝断脉与第九鼎裂纹叠加，雍州灵气近百年持续衰减，是悬案『第九鼎』『雍鼎之下』的地理投影。",[["今状","九州灵气衰减最剧之处"]]),
+/* —— 天象 / 灵属带 —— */
+P("雷泽雷暴带",1004,386,"zone","兖州","兖州雷泽","全天下雷属性灵气最浓处",
+ "全年雷日过百，雷修借雷淬体、他修避之唯恐不及；屋顶皆覆导电入地的雷纹瓦，是建筑学独一份。",[["灵属","雷气主产，养雷修与渡劫产业"]]),
+P("云梦雾瘴带",736,648,"zone","荆州","荆州云梦泽","全年雾日过二百，最养识海",
+ "雾瘴养识海亦蚀识海——荆州养神、南荒噬人，同一物两面。神道修士在此修炼熟练度上浮一成。",[["灵属","水气雾气，养神念修士"]]),
+P("大陆泽灵田",880,408,"zone","冀州","冀州南","灵米第二产区",
+ "冀南大泽，与冀州平原共成『冀米养天下修士』的九州第一粮仓。",[]),
+P("勃海渔盐场",1126,424,"zone","青州","青州东","渔盐之利，供九州三成海盐",
+ "北海盐帮根基所在，灵铁、青州剑、海货自此沿济水、勃海南北转运。",[]),
+/* —— 海上 / 化外势力 —— */
+P("鲛人过水哨",1232,502,"force","东海","东海","鲛人海国 · 收取过水费的移动哨卡",
+ "东洲三航路皆在东海，鲛人以玄溟老龟驮移动哨所收取过水费（以鲛绡或灵珠计）；鲛符不可伪造，鲛人能闻出假符味道。",[["军力","鲛人海国王庭十万水军"]]),
+P("捞船客",1252,644,"force","东海","东海","东海海盗 · 救人是副业、捞货是主业",
+ "专捞沉船与遇险船，与临海军氏水师维持『不登岸、不远洋』三百年默契线。",[]),
+P("黑旗七帮",1150,884,"force","南海","南海","南海海盗七帮 · 航路上的寄生虫与清道夫",
+ "海商恨他们也雇他们；散岛联盟与之既剿且用，火鲸季甚至雇其护航。",[])
+);
+
+/* ============================================================
+   十一·补 二、四海可点区域 / 灵脉干线 / 分图陆块轮廓 / 区域同色丝带
+============================================================ */
+const SEA_ZONES=[
+ {n:"北海",master:"冰洋无主",poly:[[0,0],[1600,0],[1600,172],[0,172]],
+  line:"冰山浮海、极光垂天，传说沉睡着上古烛龙",
+  desc:"冰洋无主，捕鲸与采冰魄的猎场，博父人偶尔南下换货。传说北海之下沉睡着上古烛龙，烛龙雪原即其脊背；冰洋洞天为补给站。",
+  kv:[["主宰","冰洋无主（博父人、北海猎团往来）"],["地标","烛龙雪原（禁地之十）·冰洋洞天"],["航事","冬冰封南扩，除走私船皆封航"]],
+  q:"它翻身的时候，我看见了它的眼睛，它在看着我。"},
+ {n:"东海",master:"鲛人海国",poly:[[1556,172],[1600,172],[1600,1000],[1150,1000],[1150,706],[1380,722],[1520,682],[1566,520]],
+  line:"岛国星罗，鲛人海国主宰，东海之极为归墟",
+  desc:"东洲三航路皆在东海，鲛人收过水费。东海之极归墟为万水所归的无底之壑，是鲛人海国圣地与禁地合一。海商共识：海上见难必救、鲛符不可伪、归墟方向不可指。",
+  kv:[["主宰","鲛人海国（王庭十万水军）"],["地标","归墟·汤谷扶桑·蓬瀛/归墟洞天"],["航路","北线剑器·中线商路·南线火鲸"]],
+  q:"船头指向归墟视为大忌，水手会哗变。"},
+ {n:"南海",master:"散岛联盟",poly:[[0,832],[1600,832],[1600,1000],[0,1000]],
+  line:"火山岛群与火鲸渔场，散岛联盟海商自治",
+  desc:"散岛联盟为南海诸岛海商自治的七大船帮联邦，『海上见难必救，货过留一成』，是道盟管不到也懒得管的化外之地。火鲸季（夏三月）是全年最热闹也最血腥的季节。",
+  kv:[["主宰","散岛联盟（人族海商自治）"],["地标","火鲸猎场·炎鲸洞天·炎洲仙岛传说"],["海盗","黑旗七帮"]],
+  q:"秋洋一季，吃用一年。"},
+ {n:"西海",master:"名义属鲛人，实为无主之海",poly:[[0,172],[42,172],[40,268],[28,500],[58,660],[40,1000],[0,1000]],
+  line:"弱水环带航道极险，西海古城沉没于此",
+  desc:"几乎无商业航路，只有走私船与亡命徒。弱水流沙鸿毛不浮，水中偶现西海古城幻影，城主府照本之镜与混洞道宫长明寂照灯同源。",
+  kv:[["主宰","无主（名义属鲛人）"],["地标","弱水流沙·西海古城·弱水洞天"],["航路","几近于无"]],
+  q:"沙海里孤零零的宝物，十有八九是饵。"}
+];
+/* 灵脉干线（叠加层『灵脉干线』开启时绘制，沿山川而行） */
+const LINGMAI=[
+ {n:"冀龙脉·主干",c:"#caa85a",pts:[[556,372],[668,392],[800,420],[940,402],[1078,434]]},
+ {n:"雷气支脉",c:"#d0983c",pts:[[936,352],[998,402],[1052,466]]},
+ {n:"金气剑脉",c:"#bdb272",pts:[[1040,438],[1096,466],[1128,512]]},
+ {n:"地火支脉",c:"#cf6a3a",pts:[[936,520],[1002,560],[1066,606]]},
+ {n:"水雾气脉",c:"#5a97b8",pts:[[694,600],[758,616],[840,632],[946,640]]},
+ {n:"星辰支脉",c:"#8a7ec8",pts:[[498,512],[586,548],[688,612]]},
+ {n:"土金雍脉",c:"#a98c52",pts:[[478,402],[582,440],[668,512]]},
+ {n:"昆吾赤铜脉",c:"#c07a4a",pts:[[250,382],[300,500],[250,642]]}
+];
+/* 各分图「陆块轮廓」——形状与主图该区域呼应，放大后仍是同一片大地；轮廓外即四海 */
+const SUB_LAND={
+ nan:[[70,44],[268,22],[500,12],[742,24],[932,46],[968,300],[952,560],[972,822],[882,986],[600,994],[328,988],[118,964],[32,760],[50,470],[40,240]],
+ dong:[[28,28],[362,22],[432,178],[472,360],[432,560],[472,762],[402,974],[28,976]],
+ xi:[[250,28],[522,18],[822,40],[976,262],[980,760],[968,1082],[520,1090],[300,1002],[178,822],[150,560],[180,300]],
+ bei:[[38,300],[262,250],[520,262],[762,250],[968,300],[974,700],[940,1082],[500,1092],[68,1082],[28,720]]
+};
+/* 分图/面包屑/小地图同色丝带，与主图区域地貌色一一对应 */
+const REGION_RIBBON={central:"#96702a",bei:"#5f86b0",xi:"#c0934a",dong:"#3f8a6b",nan:"#3d7a4a"};
+const REGION_TIER={central:["内圈","第1–4境 · 启源→通脉"],bei:["中圈","第5–7境 · 锻骨→造髓"],xi:["中圈","第5–7境 · 锻骨→造髓"],dong:["中圈","第5–7境 · 锻骨→造髓"],nan:["中圈","第5–7境 · 锻骨→造髓"]};
+
+/* ============================================================
+   十二、线路：四渎 / 运河 / 丝路 / 航路（传送网由引擎据州治生成）
+============================================================ */
+const ROUTES=[
+ {n:"河水（黄河）",kind:"river",pts:[[560,360],[640,374],[702,402],[762,422],[822,426],[892,412],[952,400],[1012,416],[1078,434]],
+  d:"西出雍州、东入勃海，冀龙脉伴河而行，沿岸安邑、洛邑、雷泽城，『河清则脉安』。"},
+ {n:"江水（长江）",kind:"river",pts:[[560,542],[622,566],[682,602],[742,614],[812,620],[882,612],[1002,642],[1122,662]],
+  d:"西出梁州、东入东海，沿岸郢都、广陵；云梦南枝断脉后江水承担三成水运灵气。"},
+ {n:"淮水",kind:"river",pts:[[720,486],[782,506],[852,526],[912,549],[962,576]],d:"九州腹地漕运主干，沿岸枢阳、彭城。"},
+ {n:"济水",kind:"river",pts:[[906,432],[962,450],[1016,454],[1058,472]],d:"兖青之间货运线，青州剑市的水运命脉。"},
+ {n:"运河",kind:"canal",pts:[[800,394],[788,424],[770,446],[792,502],[814,548],[844,588],[880,614],[906,640]],
+  d:"大禹王朝三百年开凿，北起安邑、南抵广陵，串四渎通九州，漕运七成走此，一断则九州粮贵。"},
+ {n:"丝绸之路",kind:"road",pts:[[770,440],[700,432],[620,452],[540,462],[506,454],[440,458],[380,442],[332,472],[300,500],[252,540],[205,562],[196,588],[250,642]],
+  d:"此界最长商路：洛邑出大散关，串十二座绿洲城邦，直抵昆吾山与西海古城遗址，全程一年。"},
+ {n:"东海北线·剑器专运",kind:"sea",pts:[[1078,434],[1180,382],[1280,352],[1376,344]],d:"剑门岛—中洲青州，剑器专运航路。"},
+ {n:"东海中线·商路主干",kind:"sea",pts:[[1122,662],[1240,622],[1330,600],[1466,560]],d:"临海军港—广陵，东洲商路主干。"},
+ {n:"南海南线·火鲸猎场",kind:"sea",pts:[[1402,668],[1300,722],[1182,772]],d:"泉城—南海火山带，火鲸季猎船航路。"}
+];
+/* 九州传送大阵：枢阳为枢纽连九州州治 */
+const TELE_HUB=[816,506];
+const TELE_NODES=[["安邑",800,388],["雷泽城",976,412],["临淄",1056,470],["彭城",986,566],
+ ["岐山",600,432],["星落",600,512],["郢都",718,606],["广陵",906,640]];
+
+/* ============================================================
+   十三、南荒·万兽山脉 九岭一谷 子舆图（1000×1000）
+============================================================ */
+/* ============================================================
+   十三、五大区域分图（SUBMAPS）——每域一张事无巨细的独立详图
+   点：SP(名,x,y,类别,一句话,详述,[键值],金句,别名)；区：SA(名,多边形,cx,cy,{...})
+============================================================ */
+const SP=(n,x,y,c,line,desc,kv,q,aka)=>({n,x:+x,y:+y,c,line:line||"",desc:desc||"",kv:kv||[],q:q||"",aka:aka||[]});
+const SA=(n,poly,cx,cy,o={})=>({n,poly,cx:+cx,cy:+cy,line:o.line||"",master:o.master||"",beast:o.beast||"",
+ desc:o.desc||"",kv:o.kv||[],q:o.q||"",biome:o.biome==null?4:o.biome});
+const SUBMAPS={};
+
+/* ---------- 南荒 · 万兽山脉 九岭一谷（深化终版，1000×1000；上=北麓边城，下=瘴线瘴海） ---------- */
+SUBMAPS.nan={
+ key:"nan",name:"南荒 · 万兽山脉九岭一谷",w:1000,h:1000,biome:4,
+ note:"上为北麓人族三边城，中为九岭一谷，下为瘴线、瘴海之眼。点选岭谷看山主与生态，点选名兽看档案。",
+ areas:[
+ SA("开灵岭 · 开灵谷",[[330,50],[670,50],[702,202],[620,252],[380,252],[298,202]],500,150,{biome:3,
+  line:"妖兽的『学堂』，北麓缓坡盆地，灵气温和",master:"无山主（御兽谷＋山主会共管）",beast:"保姆·灵鹊（会七种兽语）",
+  desc:"杂血脉与初开灵幼兽的聚居地，五阶开智前的幼兽在此学『人理』，由应客一脉后裔执教。它是保护区而非猎场，私猎开灵谷幼兽者人妖两界共讨。南山洞天设在谷口，界碑是人兽双语——全山脉唯一刻着人字的界碑。",
+  kv:[["地貌","北麓缓坡丘陵与盆地，灵气温和"],["界碑","人兽双语，唯一刻人字"],["食物网","无完整食物链，灵鹊与应客后裔看护，雷鼓原外围为实践场"],["名兽","灵鹊（通七语，唯不会说人话，在等值得的人）"]],
+  q:"开灵谷的兽是『学生』，不是『猎物』。"}),
+ SA("摩天岭（北岭）",[[300,212],[700,212],[762,332],[640,382],[360,382],[238,332]],500,300,{biome:4,
+  line:"山脉最高峰群，羽部的天，妖兽文明的制高点",master:"首座·苍溟（青鹏·太古羽部·八阶）",beast:"副眼·苍羽（裂风雕）",
+  desc:"摩天崖在焉，岭上空域是妖兽文明的制高点，界碑刻在崖顶、只有会飞的兽够得着。苍溟约一万八千岁、为山主会首座，神通巡天、垂云，三十年来只在瘴海之眼上空多停过三息。",
+  kv:[["山主","苍溟（青鹏，睡在云上）"],["副手","苍羽（北岭空域日常巡管，见疤如见首座）"],["界碑","崖顶，唯飞兽可达"],["食物网","苍溟→苍羽→鹰隼群→岩兔雪雀；苍溟在，空域不乱"]],
+  q:"首座不开口，说明事情还没坏到要开口的地步。"}),
+ SA("幽光岭（北岭深处）",[[60,242],[280,232],[302,402],[180,472],[68,422]],178,352,{biome:1,
+  line:"全山脉唯一『没有白天』的岭",master:"主战之首·烛九（自称烛龙血脉·存疑）",beast:"守门·幽翼（幽翼虺）·烛影（沉睡）",
+  desc:"无日无月，以烛九睁眼闭眼为昼夜，杂血脉兽入此岭三日内必迷失。界碑是『光碑』——烛九的光照到之处即界。最深处祖祠不许任何兽进入，藏着其血脉真假的唯一证据；相兽师暗言其『寿在喂光』。",
+  kv:[["山主","烛九（赤鳞长蛇，拒绝化形）"],["隐阶","烛影（烛龙血脉存疑，谷底沉睡，叫不醒）"],["界碑","光碑，光至即界"],["主张","向人族索回北荒冻土南部三千里"]],
+  q:"吾祖之相，人形不配。"}),
+ SA("雷鼓原（中岭）",[[380,402],[620,402],[662,562],[560,642],[420,642],[338,562]],500,520,{biome:0,
+  line:"妖兽文明的心脏，万灵台在焉，全山脉唯一无界之地",master:"战鼓之主·夔鼓（夔牛·太古异部·八阶）",beast:"鼓槌·雷角（雷角兕）；军师·白泽常驻万灵台",
+  desc:"中央高原草甸，万灵会、祖脉祭、渡丹备案全在此。无界碑——凡妖可入，也是各岭低阶兽口的轮牧『安全区』与开灵谷幼兽的实践场。夔鼓以雷泽雷气为食、心跳三万年未乱，白泽为山主会军师、口述《万灵谱》三万年。",
+  kv:[["山主","夔鼓（独足巨牛，心跳即会钟）"],["军师","白泽（圣兽级，知万物之情，活档案，永远不猎）"],["兽王","雷角（夔鼓之外的第二面鼓）"],["要地","万灵台（山主会朝会之地）"],["界碑","无界，凡妖可入"]],
+  q:"约在，他躺着；约废，他站起来。"}),
+ SA("金风岭（西岭）",[[40,442],[300,432],[332,622],[220,702],[58,662]],180,560,{biome:2,
+  line:"金气肃杀的刀削山群，妖律执法地",master:"执法之主·陆吾（白虎·古血脉毛部·八阶）",beast:"拿人·金彪（金纹彪）；活刑具·獬豸",
+  desc:"风过如刀，夺丹之刑、断修之罚皆在此执行，界碑刻妖律十二条全文（陆吾亲手写了九条）。陆吾是白虎圣脉最后一头、至今无嗣。这里的『猎』不是猎，是执法——越界、避役、私斗者都是虎队猎物。",
+  kv:[["山主","陆吾（白虎，尾有九节，悬衡牌）"],["副手","金彪（执法时负责拿人）"],["隐阶","獬豸（触不直者，只断案不议政）"],["界碑","刻妖律十二条全文"]],
+  q:"妖吃妖可以，妖违约不行。"}),
+ SA("猿啸岭（东岭）",[[700,432],[940,442],[962,662],[780,702],[668,622]],820,560,{biome:3,
+  line:"毛部最热闹的岭，万木参天，猿群军阵演武",master:"武道山主·袁霆（白猿·初开灵出身·八阶）",beast:"棍友·扳锤（扳锤猿）",
+  desc:"连绵丘陵上猿啸峰居中，猿群按『军阵』而非猎群而居，靠灵果与山主会拨的潮役兽口为食，演武吼声三十里外可闻。界碑是『棍碑』——袁霆以棍点地成痕。十山主最年轻（约二千六百岁），与雍州磐溪宗有『猿公十八式』棍缘。",
+  kv:[["山主","袁霆（白猿，十山主唯一会笑）"],["兽王","扳锤（唯一敢接袁霆一棍，断臂三接三）"],["界碑","棍碑，点地成痕"],["食物网","『养』出来：扳锤带幼猿练棍即练捕猎"]],
+  q:"东岭的猿不饿，但它们闲——闲了就拿过路人练手（不伤命）。"}),
+ SA("焰羽岭（南岭）",[[360,662],[640,662],[682,782],[560,832],[400,832],[318,782]],500,745,{biome:2,
+  line:"常年自燃的赤色林海，火属妖兽圣地",master:"烈焰之主·毕离（毕方·古血脉羽部·八阶）",beast:"先锋·丹喙（丹喙火鸦）、赤灼",
+  desc:"焰羽林的火三千年不熄、也三千年不扩，界碑是一簇永燃之火（火碑）。食物链建在火上：焰雀食焰虫、丹喙猎焰雀。火属折寿两成，故南岭之兽最拼命；毕离寿衰在即，要在黄昏前打完该打的仗，却每次都在违约边缘收手。",
+  kv:[["山主","毕离（一足巨鸟，所过火自起）"],["先锋","丹喙/赤灼（三次兽潮第一个烧到城下）"],["界碑","永燃火碑"],["食物网","焰虫→焰雀→丹喙火鸦→毕离（不猎食，吞吐火气）"]],
+  q:"他要的不是毁约，是逼人族在续约时让步。"}),
+ SA("吞邪岭（瘴线北缘）",[[60,702],[300,692],[322,862],[180,912],[58,872]],180,802,{biome:2,
+  line:"瘴气第一道过滤网，灰黑平原寸草不生",master:"守界之主·封豨（大豕·古血脉毛部·八阶）",beast:"清道夫二代·土爆（土爆豕）",
+  desc:"以瘴气、邪物、怨气为食——没有封豨，瘴海早就漫进山脉。界碑是蹄印，封豨踏过的蹄印即界，三千年每日沿瘴线走一圈、一圈没落。此岭没有猎物，只有过滤器，东西一样都别碰。",
+  kv:[["山主","封豨（巨豕，獠牙缠邪藤）"],["兽王","土爆（封豨血亲，食其漏下邪渣）"],["界碑","蹄印即界"],["食物网","瘴气生邪物，邪物养封豨，邪渣养土爆"]],
+  q:"他守的不是边界，是瘴海里的东西不出来。"}),
+ SA("黑龙岭（瘴线南缘）",[[360,842],[640,842],[662,952],[520,982],[378,952]],500,908,{biome:1,
+  line:"全山脉最安静的岭，深涧泽国，黑龙潭在焉",master:"蛰居之主·巴蛇（黑蛟·古血脉鳞部·八阶）",beast:"潭眼·墨鳞（墨鳞大蟒）",
+  desc:"巴蛇三百年不出潭、不出席山主会，岭中兽连捕猎都放轻爪。界碑沉在潭底，拓碑靠御兽谷潜水、墨鳞在水面接应，三百年没让一个人湿过鞋。断角是末次大潮旧伤，也在『漏寿』；他在等瘴海睡客呼吸变重。",
+  kv:[["山主","巴蛇（百丈黑蛟，独角断半）"],["潭眼","墨鳞（水中彻底匿形，巴蛇唯一的『嘴』）"],["界碑","沉于黑龙潭底"],["食物网","倒着长：墨鳞管外围秩序，瘴鳄群守泽口"]],
+  q:"潭主说，不行。"}),
+ SA("青丘岭（东南·狐族）",[[700,700],[940,690],[958,870],[820,912],[688,862]],820,800,{biome:4,
+  line:"九尾狐脉聚居地，祖祠壁画藏着九尾之谜",master:"隐阶·青蘅（九尾狐血脉）",beast:"管家·胡蓉（七尾玄狐）",
+  desc:"狐族族长青蘅化形为青衣女子，是万灵坊市常客；山主会嫌狐族话太多、狐族嫌山主会脑子太直，故不参会。座下长老胡蓉管青丘岭一千年的账从未错过一枚兽丹，独门生意『记忆寄存』，并每甲子亲手为祖祠三千年不灭的灯添油。",
+  kv:[["隐阶","青蘅（九尾狐，不参会）"],["管家","胡蓉（七尾，幻账/守祠）"],["要地","祖祠九尾壁画"],["生意","皮货·幻境·记忆寄存（按时计费）"]],
+  q:"七条够用，九条太沉。"})
+ ],
+ points:[
+  SP("镇南城",250,30,"city","南荒第一城 · 依北麓而建，墙高三十丈","驻军、猎人盟分舵、御兽谷联络处、万灵坊市四位一体。末次大潮两破一存，以守城节祭战死十一万修士，战死碑前香火三日不绝，特产兽骨酒与墙头铺。",[["四位一体","驻军·猎人盟·御兽谷·坊市司"]],"愿后世潮来时，读此碑者少于刻碑者。"),
+  SP("平蛮城",500,22,"city","边城三城之一 · 直面万兽山脉东段","军镇边城，城墙以内是人族律法、城墙以外是万灵之约，兽潮年全民皆兵、按籍上墙。",[]),
+  SP("望瘴城",750,32,"city","边城三城之一 · 最靠近瘴海","前线边城，直面瘴海方向，抗瘴丹药消耗极大，药王谷南分舵在此设义诊棚。",[]),
+  SP("御兽谷",500,80,"sect","御兽上宗 · 人妖两界的翻译官（北麓联络总处）","《万灵语》御兽秘传，万灵之约的人族执行方，《万灵谱》三万年底稿全出自白泽口述。历代谷主上任须亲至摩天崖下递巡天帖。",[["规模","约三千人"]]),
+  SP("万灵坊市",238,104,"market","人妖互市 · 认约不认族","万灵之约指定的唯一合法人妖互市，兽丹兽材集散地，约符面前人妖平等；应客每月十五在此茶楼坐一个时辰，是唯一可合法约见山主之处。",[]),
+  SP("万灵洞天",308,128,"dong","★十二名洞天 · 人妖共派","人妖两界唯一合法互市之地，由御兽谷与山主会共派洞天主。",[]),
+  SP("南山洞天",560,238,"dong","妖兽幼兽『开灵』观察站","御兽谷所设，紧贴开灵谷口，人族幼兽观察员与妖族幼兽的对话全经灵鹊之口。",[]),
+  SP("雨木洞天",330,262,"dong","南荒神木育苗场","长春谷南分舵所掌，南荒神木的育苗之地。",[]),
+  SP("羽人谷",712,166,"tribe","上古残族 · 羽民国隐国","身生羽翼的羽民隐居山脉深处，羽人天路秘境是接触羽民的唯一通道，每年秋分开启。",[]),
+  SP("羽人天路",712,128,"secret","地阶秘境 · 每年秋分开启","羽民国成人礼秘境，接触羽民的唯一通道。",[["阶·周期","地阶·每年秋分"]]),
+  SP("万灵古战场",628,322,"secret","天阶秘境 · 六百年大潮后开启","上古人妖之战战场，两族共同入内收殓先骸。",[["阶·周期","天阶·大潮后"]]),
+  SP("摩天崖 · 苍溟",500,268,"beast","首座 · 青鹏太古羽部，睡在云上","翼展三百丈、羽色如暮空；神通巡天（活着的天眼）、垂云（云墙封空域）。约一万八千岁，与人族零私交，只收巡天帖。",[["寿元","太古八阶天年两万，今约一万八千，寿相正满"]]),
+  SP("幽光谷 · 烛九",178,372,"beast","主战之首 · 自称烛龙血脉（存疑）","赤鳞长蛇身长百丈，以睁眼闭眼为一谷昼夜；神通幽光、灼夜。今约四千岁，年龄与血脉对不上，是山主会最大政治炸弹。",[["疑点","若真为太古，四千岁当在五阶以下，他却八阶"]]),
+  SP("烛影",148,424,"beast","隐阶 · 烛龙血脉存疑，谷底沉睡","烛九口中的『祖脉实证』，常年沉睡，连烛九也叫不醒。",[]),
+  SP("猿啸峰 · 袁霆",820,520,"beast","武道山主 · 白猿，最年轻","通体雪白巨猿，持黑铁木棍；神通霆棍（借山势）、九声猿啸号令群猿。曾在古战场边缘捡半截残甲比划三十年，自创军阵之『势』。",[["寿元","基础八阶天年五千，今约二千六"]]),
+  SP("扳锤",864,496,"beast","东岭兽王 · 扳锤猿","袁霆的棍友，东岭唯一敢接其一棍的兽，断了三次臂、接了三次。",[]),
+  SP("夔鼓",500,498,"beast","战鼓之主 · 夔牛太古异部，年纪最长","苍色独足巨牛，无角；心跳即万灵会钟声、三万年未乱，一足顿地声闻五百里。约两万岁，站『约』不站和战。",[["寿元","太古八阶天年两万，今约两万，寿相将满"]]),
+  SP("万灵台 · 白泽",500,566,"holy","山主会军师 · 太古异部圣兽，知万物之情","玉白异兽、背生六目，常年化形为执卷老者；神通『知』『记』，记得签约当日每句话每张脸，匣中藏着被划掉的『第十条』。永远不猎。",[["地位","人妖仲裁庭主席，约符签字才生效"]]),
+  SP("雷角",548,522,"beast","中岭兽王 · 雷角兕（夔牛旁支）","雷鼓原的『鼓槌』——夔鼓心跳之外，他是第二面鼓。",[]),
+  SP("陆吾",180,520,"beast","执法之主 · 白虎古血脉，圣脉最后一头","虎纹如金线、尾有九节；神通金风（西岭风为耳目）、断（一爪封兽丹百年）。腰悬亲手写了九条的妖律衡牌。",[["寿元","古血脉天年七千五，今约六千，寿相已衰"]]),
+  SP("金彪",238,612,"beast","西岭兽王 · 金纹彪（虎族旁支）","陆吾的执法副手，妖律执行时负责『拿人』。",[]),
+  SP("獬豸",112,616,"beast","隐阶 · 触不直者的活刑具","随陆吾在金风岭，只断案、不议政。",[]),
+  SP("毕离",500,712,"beast","烈焰之主 · 毕方古血脉羽部","一足赤文青质白喙巨鸟；神通引火、焰羽（一片可焚一城）。南荒三次兽潮皆他先动手，却曾亲手烧毁冲入平民区的三头失控焰雀。",[["寿元","火属折两成，天年六千，今约五千五，将衰"]]),
+  SP("丹喙",566,778,"beast","南岭兽王 · 丹喙火鸦（毕方旁支）","毕离的先锋官，三次兽潮都第一个烧到边城墙下，一喙可啄穿城墙符甲。",[]),
+  SP("赤灼",436,806,"beast","丹喙火鸦 · 南岭先锋","左眼旧疤般的暴烈火鸦；去年曾连夜用翅膀扑熄镇南城外一场非他所放的雷击山火——『那不是约里的火』。",[]),
+  SP("封豨",180,772,"beast","守界之主 · 大豕古血脉","山岳般黑岩巨豕；神通吞邪（瘴气第一道过滤器）、镇土（蹄印立界碑）。三千年一日两事：吃、沿瘴线走一圈。",[["寿相","丹色深得发黑，相兽师不敢读"]]),
+  SP("土爆",236,856,"beast","吞邪岭兽王 · 土爆豕（封豨血亲）","瘴线上的清道夫二代——封豨若不吃，他吃。",[]),
+  SP("巴蛇",500,884,"beast","蛰居之主 · 黑蛟古血脉鳞部","百丈黑蛟、独角断半；神通潭渊（驱潭水成墙鞭牢）、吞。三百年不出潭不出席，只在潭底敲水当签押。",[["寿元","古血脉天年七千五，今约五千，断角漏寿"]]),
+  SP("墨鳞",500,952,"beast","黑龙岭潭眼 · 墨鳞大蟒（五阶）","八丈黑蟒、鳞不反光，在水里彻底匿形；替巴蛇传声、为御兽谷递拓片，三百年没让人湿过鞋。",[]),
+  SP("东麓大泽 · 应客",862,712,"beast","外交之主 · 应龙后裔太古鳞部，约使","有翼苍龙，常年化形为执礼极恭的白发老者；神通云梦（雾藏十万兽）、龙威。万灵之约妖族首席谈判者，逐字抠过约文九条。",[["寿元","太古天年两万，今约一万九，离归暮最近"]]),
+  SP("青蘅 · 胡蓉",820,832,"beast","青丘岭 · 七尾玄狐管家","青蘅座下长老，七尾；神通幻账（把账放进识海入梦）、守祠（祖祠十里幻境结界）。",[]),
+  SP("赤麐",172,118,"beast","六阶祥瑞 · 鳞纹火鹿，边城白名单之首","出现处草木自荣，边城人叫他『活灵田』，在猎门黑名单之外的白名单首位。",[]),
+  SP("吉光",906,892,"beast","隐阶 · 吉光兽，祥瑞","其毛入水不濡，见之者吉；他走到哪，哪里的兽潮就自动绕开，故没法参会。",[]),
+  SP("瘴岭洞天",824,884,"dong","瘴线前哨 · 抗瘴丹药试验场","药王谷南分舵所掌，专试抗瘴丹药。",[]),
+  SP("巫祝洞天",706,928,"dong","唯一允许巫祝残族出入的洞天","道盟礼司特批。",[]),
+  SP("巫祝残族",372,974,"tribe","《楚辞·九歌》一脉巫道余绪，世居瘴海中层","世代居于瘴海中层、外人难解其抗瘴之法，是南荒最大的谜之一；十年一祭，瘴海之眼浮出瘴珠，巫祝取之祭九歌，取珠前先给封豨供净露。",[]),
+  SP("瘴海之眼",624,980,"ruin","禁地之九 · 毒瘴千年不散的深渊之眼","瘴分三层：外毒瘴（铸脏可抗）、中蚀瘴（化躯可抗）、内腐瘴（归真亦需护持）。传说相柳残躯沉底，山主会内部说法『斩八留一』，留下那首还在海底呼吸。",[["守者","封豨外围＋瘴鳄群中层＋睡客深处"],["进入","人妖两界双重禁入，唯巫祝十年一祭"]],"斩八留一——留下的那一首，还在瘴海底下呼吸。")
+ ],
+ routes:[
+  {n:"北麓互市道",kind:"road",pts:[[250,30],[500,22],[750,32]],d:"串联三边城的北麓官道，兽潮年为军道。"},
+  {n:"入岭·双语碑道",kind:"road",pts:[[500,40],[500,80],[500,150]],d:"由三边城经御兽谷、过人兽双语界碑入开灵岭的唯一『合规』入岭路线。"}
+ ]
+};
+/* ---------- 东洲详图（1100×1000；西为狭长海岸，东为东海鲛国，东北汤谷扶桑，南接南海火山带） ---------- */
+SUBMAPS.dong={
+ key:"dong",name:"东洲 · 剑门海疆与东海鲛国",w:1100,h:1000,biome:3,
+ note:"西缘是南北狭长的剑修海岸带，东海是鲛人海国，东极有汤谷扶桑与归墟，南端接南海火鲸渔场。",
+ areas:[
+ SA("北段 · 剑门海岸",[[60,60],[380,60],[380,300],[60,300]],220,180,{biome:2,line:"剑修圣地，孤悬剑门岛，礁石群如剑阵"}),
+ SA("中段 · 临海军港海岸",[[60,320],[380,320],[380,580],[60,580]],220,450,{biome:3,line:"朝廷东海水师与军氏所在，主商路门户"}),
+ SA("南段 · 泉城南洋海岸",[[60,600],[380,600],[380,950],[60,950]],220,775,{biome:3,line:"泉城海贸，南通南海火鲸渔场"}),
+ SA("东海 · 鲛人海国",[[420,220],[1080,220],[1080,780],[420,780]],750,500,{biome:9,line:"鲛人织绡、玄溟驮哨所，归墟在东海之极"}),
+ SA("东极 · 汤谷扶桑",[[780,50],[1060,50],[1060,190],[780,190]],920,120,{biome:3,line:"《山海经》十日所出，东极禁地"}),
+ SA("南海 · 火山岛带",[[420,800],[1080,800],[1080,960],[420,960]],750,880,{biome:2,line:"火山岛群与火鲸渔场，散岛联盟自治"})
+ ],
+ points:[
+  SP("太虚剑宗 · 剑门岛",230,160,"sect","剑修圣地 · 十二上宗之首，孤悬东海","岛即剑阵、十三礁环护，祖师剑碑压岛心。剑修『只问剑心』，船队海盗不敢抢。",[["洞天","剑门洞天"],["坊市","剑门坊市"]]),
+  SP("剑门洞天",310,110,"dong","★十二名洞天 · 剑修圣地","剑门岛剑心所在，剑意千年不散。",[]),
+  SP("剑门十三礁",150,250,"ruin","天然剑阵礁群","十三座暗礁随潮汐明灭，如十三柄插海之剑，是剑门外围试炼场。",[]),
+  SP("剑门坊市",230,215,"market","剑器与海产互市","剑修材料、海兽宝材集散地，北线剑器商路起点。",[]),
+  SP("扶摇洞天",150,80,"dong","东洲北端 · 风属洞天","扶摇风眼，风属修士闭关地。",[]),
+  SP("听澜洞天",250,400,"dong","东洲海岸 · 水属洞天","潮声入耳可助水属功法入定。",[]),
+  SP("临海军港",230,470,"city","朝廷东海水师母港 · 主商路门户","东海水师驻泊地，三条海上商路的中段起点，与海盗有『不登岸、不远洋』的三百年默契。",[]),
+  SP("临海军氏",310,510,"family","东海舰队掌控者 · 军功世家","世袭东海水师，沧澜洞天为其家脉洞天。",[]),
+  SP("沧澜洞天",140,545,"dong","东洲中段 · 军氏家脉","沧澜水阵可御外海妖兽。",[]),
+  SP("明州港",230,660,"city","东洲中部海贸港","东海商船中转大港，扬州海商常泊于此。",[]),
+  SP("泉城",230,870,"city","东洲南端海贸大城","南通南海火鲸渔场，南线火鲸商路起点。",[]),
+  SP("海门洞天",330,910,"dong","东洲南端 · 南海门户","火鲸季前哨洞天。",[]),
+  SP("烟岛",640,470,"city","东海外海大岛 · 烟岛洞天所在","常年海雾如烟，外海补给与避风暴之地。",[]),
+  SP("烟岛洞天",710,435,"dong","东海外海 · 雾属洞天","雾阵藏岛。",[]),
+  SP("蓬瀛洞天",620,300,"dong","东海 · 仙山遗脉洞天","传为海上仙山残脉。",[]),
+  SP("鲛宫",840,470,"holy","鲛人海国王庭 · 织绡与海贸","鲛人织水成绡、泣泪成珠，海上规矩『不抢鲛人的船』。玄溟为其驮移动哨所。",[]),
+  SP("归墟",990,580,"ruin","禁地之四 · 百川所归的无底之壑","东海之极，天下水皆汇于此而不盈不涸；归墟洞天为唯一可近观处，归墟泡影秘境随潮汐显隐。",[]),
+  SP("归墟洞天",940,510,"dong","东海之极 · 近观归墟","唯一可安全靠近归墟边缘的洞天。",[]),
+  SP("归墟泡影",900,640,"secret","地阶秘境 · 随潮汐显隐","归墟边缘的泡影空间，藏上古水法残篇。",[["阶·周期","地阶·随潮汐"]]),
+  SP("玄溟",880,610,"beast","太古遗龟 · 背上驮鲛人哨所","长寿龟鳖是『移动的岛屿』，背上自成一方小世界。",[]),
+  SP("汤谷扶桑",910,125,"ruin","禁地之三 · 《山海经》十日所出","东极海外，扶桑神木与十日神话之地，金乌残脉传说所在。",[]),
+  SP("潮生",700,250,"beast","东海巨兽 · 随大潮而生","潮汐灵兽，潮信至则现。",[]),
+  SP("风暴海眼",900,360,"ruin","东海风暴中心 · 航路天险","常年旋转的风暴之眼，三条航路皆绕其而行。",[]),
+  SP("絜钩",560,720,"beast","海岛疫兆之兽 · 见则疫","《山海经》异兽，现于海岛则主瘟疫，海商见之色变。",[]),
+  SP("捞船客",430,760,"force","东海海盗 · 救人是副业、捞货是主业","专捞沉船与遇险船，与水师维持默契线。",[]),
+  SP("散岛联盟",620,870,"force","南海诸岛海商自治 · 七大船帮联邦","『海上见难必救，货过留一成』，是道盟管不到也懒得管的化外之地。",[]),
+  SP("火鲸猎场",820,905,"beast","南海火鲸渔场 · 火部鳞部宝材源","每年夏三月火鲸季，全南海最热闹也最血腥。",[]),
+  SP("炎鲸洞天",910,855,"dong","南海火山洞天 · 火鲸猎场指挥所","火山岛腹中洞天。",[]),
+  SP("炎鲸",990,920,"beast","南海火鲸王 · 火属海兽","火鲸季的终极猎物，火部宝材之首。",[])
+ ],
+ routes:[
+  {n:"北线 · 剑器商路",kind:"road",pts:[[230,160],[60,120]],d:"剑门坊市的剑器、海产西运中洲，海盗不敢抢剑门的船。"},
+  {n:"中线 · 主商路",kind:"road",pts:[[230,470],[640,470],[840,470]],d:"临海军港→烟岛→鲛宫，东洲最繁忙的海上商路。"},
+  {n:"南线 · 火鲸商路",kind:"road",pts:[[230,870],[620,870],[820,905]],d:"泉城南下南海火鲸渔场，火鲸季最盛。"}
+ ]
+};
+
+/* ---------- 西域详图（1000×1100；东（右）接中洲大散关，丝路东入西出，东南昆吾、西北不周、极西弱水昆仑） ---------- */
+SUBMAPS.xi={
+ key:"xi",name:"西域 · 丝路十二城邦与昆吾不周",w:1000,h:1100,biome:1,
+ note:"东缘接中洲雍州，丝路串十二绿洲城邦；东南昆吾山出赤铜、西北不周山墟、极西为弱水流沙与昆仑墟。",
+ areas:[
+ SA("东缘 · 丝路门户",[[760,420],[980,420],[980,720],[760,720]],870,570,{biome:0,line:"出大散关即入沙海，丝路东大门"}),
+ SA("中部 · 丝路绿洲带",[[300,420],[760,420],[760,740],[300,740]],530,580,{biome:0,line:"十二绿洲城邦串成丝路，水比灵石贵"}),
+ SA("东南 · 昆吾兵修山区",[[560,760],[980,760],[980,1080],[560,1080]],770,920,{biome:2,line:"昆吾之山多赤铜，天下兵修朝圣地"}),
+ SA("西北 · 不周山区",[[20,40],[500,40],[500,400],[20,400]],260,220,{biome:2,line:"不周山墟，天柱折处，混元圣体宗外门"}),
+ SA("极西 · 流沙弱水区",[[20,420],[300,420],[300,1080],[20,1080]],160,760,{biome:1,line:"沙海七成，弱水流沙，鸿毛不浮"})
+ ],
+ points:[
+  SP("丝路门户（大散关方向）",900,560,"pass","中洲入西域第一关","出雍州大散关即入西域沙海，丝路全程走完约一年，商队守『不夜行、不弃同伴、不捡路上东西』三不规矩。",[]),
+  SP("楼兰",630,560,"city","丝路第一大绿洲城邦","金沙陀氏商队总补给站，十二城邦中最大，城邦各自为政、尊大禹王朝为宗主而实自治。",[]),
+  SP("金沙陀氏",660,610,"force","丝路最大商帮 · 主导丝路商道","驼队与沙海商路的实际掌控者。",[]),
+  SP("玉门洞天",730,495,"dong","西域东缘 · 丝路关卡洞天","玉门灵脉之眼，出关前最后一处灵脉补给。",[]),
+  SP("丝路十二泉",520,650,"ruin","七十二福地 · 各绿洲城邦的灵脉之眼","十二处泉眼是绿洲命脉与商队生命线，一囊清水在沙海深处可换一枚下品灵石。",[]),
+  SP("高昌",470,650,"city","丝路中段城邦 · 火井门户","近火井洞天，火浣布与火井灵火贸易地。",[]),
+  SP("火井洞天",420,710,"dong","西域中段 · 地火洞天","地火常年不熄，火属材料与火浣布产地。",[]),
+  SP("龟兹",300,560,"city","丝路西段城邦 · 乐舞音律之乡","音律一脉在西域最盛，乐修与音攻修士辈出。",[]),
+  SP("周饶人",430,500,"tribe","《山海经》周饶国 · 天生机关师矿匠","侏儒族，匠人议会执政，千机阁许多外聘顾问其实是周饶人。",[]),
+  SP("昆吾城",770,830,"city","天下兵修朝圣城 · 昆吾剑坊山门所在","昆吾赤铜（血品宝材之首）所出，天下名匠云集。",[]),
+  SP("昆吾剑坊",700,900,"sect","兵修圣地 · 铸剑上宗","昆吾之山赤铜铸天下名兵，铸剑师地位尊崇。",[]),
+  SP("昆吾洞天",850,780,"dong","★十二名洞天 · 兵修圣地","昆吾山地脉火眼，铸兵最佳灵火。",[]),
+  SP("铁山洞天",600,770,"dong","西域东南 · 矿脉洞天","百炼钢与灵铁产地。",[]),
+  SP("昆吾地宫",700,1000,"secret","玄阶秘境 · 上古兵冢","昆吾山腹上古神兵葬地，百年一开。",[["阶·周期","玄阶·百年"]]),
+  SP("不周城",320,230,"city","混元圣体宗对外门户","圣体宗弟子在此换货、接引外来修士。",[]),
+  SP("混元圣体宗",350,300,"sect","体修圣地 · 圣体一脉外门","据不周山墟而居，主修混元圣体。",[]),
+  SP("雄峰洞天",210,160,"dong","西域西北 · 体修洞天","不周雄峰灵脉，淬体圣地。",[]),
+  SP("不周山墟",180,110,"ruin","禁地之六 · 天柱折处残骸","《山海经》『不周之山，天柱折』，上古天倾之战遗迹，山体断口至今不合。",[]),
+  SP("不周柱影",150,260,"secret","地阶秘境 · 天柱残影","断柱虚影中藏上古体修残篇。",[["阶·周期","地阶·不定"]]),
+  SP("流沙洞天",120,770,"dong","西域极西 · 流沙遁法洞天","沙遁修士的修行地。",[]),
+  SP("弱水流沙",90,870,"ruin","禁地之七 · 鸿毛不浮的弱水","《山海经》『弱水之渊，鸿毛不浮』，环以千里流沙，舟楫不行。",[]),
+  SP("弱水洞天",150,950,"dong","极西 · 弱水畔洞天","唯一可近弱水取水的洞天。",[]),
+  SP("西海古城遗址",90,1030,"ruin","丝路西尽处 · 上古西海王庭废墟","丝路走完全程的终点，法猎人、宝猎人、走私客混杂。",[]),
+  SP("昆仑墟",60,500,"ruin","禁地之八 · 西极神山之墟","西海之滨的昆仑残墟，西王母神系传说源头，重兵镇守。",[]),
+  SP("腾骧",190,830,"beast","流沙海眼 · 沙海马王","踏沙如飞，沙暴中不失方向。",[]),
+  SP("乌夜",260,770,"beast","沙海夜行兽 · 啼如夜乌","沙海夜间向导兽。",[]),
+  SP("驳",420,470,"beast","绿洲神兽 · 食虎豹","《山海经》驳，御凶辟邪，绿洲城邦奉为护城兽。",[]),
+  SP("吞吞",520,560,"beast","绿洲幼犀 · 食铁","幼兽吞铁化灵，周饶匠人常伴其侧。",[]),
+  SP("肥遗",360,780,"beast","沙海边缘旱兆 · 见则大旱","《山海经》肥遗，一首两身，现则赤地千里。",[])
+ ],
+ routes:[
+  {n:"丝绸之路（最长商路）",kind:"road",pts:[[900,560],[630,560],[300,560],[150,800],[90,1000]],d:"洛邑出发、经大散关，串十二绿洲城邦，直抵西海古城，全程约一年。"},
+  {n:"昆吾支道",kind:"road",pts:[[630,560],[700,760],[740,830]],d:"丝路东南支线，通往昆吾兵修山区。"},
+  {n:"不周支道",kind:"road",pts:[[470,650],[350,300],[300,230]],d:"丝路西北支线，通往不周山墟。"}
+ ]
+};
+
+/* ---------- 北荒详图（1000×1100；南（下）接中洲，中为焚法古战场，北幽都，东北博父、西北烛龙雪原与北海） ---------- */
+SUBMAPS.bei={
+ key:"bei",name:"北荒 · 焚法古战场与极北幽冥",w:1000,h:1100,biome:1,
+ note:"南缘镇北城是冢货集散地，中部焚法古战场剑冢器坟成林、怨气沉积成海，极北幽都，东北博父、西北烛龙雪原与北海冰洋。",
+ areas:[
+ SA("南缘 · 冻土前线",[[180,860],[820,860],[820,1080],[180,1080]],500,970,{biome:1,line:"永冻苔原南缘，镇北城孤悬，直面古战场"}),
+ SA("中部 · 焚法古战场",[[180,500],[820,500],[820,860],[180,860]],500,680,{biome:1,line:"方圆十万里，剑冢器坟如林，怨气成海"}),
+ SA("极北 · 幽都",[[300,40],[700,40],[700,320],[300,320]],500,180,{biome:1,line:"《山海经》幽都，魂门在焉，鬼修与阴煞汇聚"}),
+ SA("东北 · 博父雪原",[[700,320],[980,320],[980,720],[700,720]],840,520,{biome:1,line:"夸父后裔博父部游猎的冰原"}),
+ SA("西北 · 烛龙雪原与北海冰洋",[[20,320],[300,320],[300,720],[20,720]],160,520,{biome:9,line:"烛龙睁眼为昼，北接北冥之海"})
+ ],
+ points:[
+  SP("镇北城",500,1010,"city","北荒唯一大城 · 冢货集散地","四边城之一，法猎人、宝猎人最集中处，战司行营持勘冢令管古战场，税收两成为战死者抚恤专户。",[["四位一体","驻军·猎人盟·战司行营·坊市司"]]),
+  SP("镇北福地",570,965,"fudi","七十二福地 · 冢货初鉴点","猎人盟所掌，遗迹出土物在此初鉴。",[]),
+  SP("冢货市",420,1010,"market","北荒特有 · 遗迹出土物登记初拍","须持勘冢令存根方可交易。",[]),
+  SP("北海邢氏",620,1040,"family","北荒猎门之首 · 世代猎冢客","家传《猎骨功》（地阶·血品），勘冢令丙令最大持有者，家训『冢里问你的不是话，是你配不配』。",[]),
+  SP("冰鉴洞天",370,890,"dong","北荒南缘 · 冰鉴封存洞天","以玄冰封存冢货、镇怨气。",[]),
+  SP("北荒行营",580,810,"force","道盟战司 · 古战场驻军","持勘冢令巡守，私闯古战场视同盗冢。",[]),
+  SP("战尘洞天",500,760,"dong","★十二名洞天 · 古战场边缘","战尘中淬炼杀伐之意。",[]),
+  SP("焚法古战场",500,660,"ruin","禁地之五 · 焚法之劫决战之地","方圆十万里，魔道联军『法器植材』四毁并举之地，剑冢器坟密集如林，断脉十七、灵眼永废两处。持道盟勘冢令方可入。",[]),
+  SP("怨气海",500,580,"ruin","古战场深处 · 战死怨气沉积成海","万年怨气凝而不散，神识入内易生心魔，驮古守其红线。",[]),
+  SP("驮古",410,700,"beast","古战场红线守门兽 · 太古龟部","背驮断剑残甲，守的是『里面的东西不出来』。",[]),
+  SP("碑驮",580,730,"beast","驮古血亲 · 背驮战死者名碑","移一步便记下一行新名。",[]),
+  SP("血河古坛",680,620,"secret","地阶秘境 · 血河魔教总坛遗址","血河坛残党藏身裂缝，阴煞教暗中勾连。",[["阶·周期","地阶·封印松动"]]),
+  SP("阴煞教",320,640,"force","魔道残党 · 藏于古战场裂缝","炼怨气为功，道盟禁司常年缉拿。",[]),
+  SP("幽都",500,150,"ruin","禁地之十 · 《山海经》幽都魂门","极北幽冥之门，鬼修与亡魂汇聚，角虺守魂门。",[]),
+  SP("玄冥洞天",500,230,"dong","极北 · 玄冥水神洞天","至阴至寒，鬼修闭关地。",[]),
+  SP("角虺",500,85,"beast","幽都魂门守门兽 · 阴蛇","守的是魂门里的东西不出来。",[]),
+  SP("极光洞天",650,270,"dong","北荒 · 雪原极光带洞天","极光下神识格外澄明。",[]),
+  SP("博父部",840,430,"tribe","《山海经》夸父后裔 · 冰原游猎","巨人族游猎部落，逐冰兽而居，与镇北城以兽皮易盐铁。",[]),
+  SP("雪原洞天",870,360,"dong","东北雪原 · 冰属洞天","博父部圣地处。",[]),
+  SP("霜夜",905,510,"beast","博父雪原 · 霜毛夜兽","踏雪无声，博父部驯为守夜兽。",[]),
+  SP("雪堆",800,580,"beast","雪原巨兽 · 伏如雪丘","拟态雪堆，近处方觉。",[]),
+  SP("烛龙雪原",150,430,"ruin","西北 · 烛龙睁眼为昼之地","《山海经》烛龙『睁眼为昼、闭眼为夜』，极昼极夜交替。",[]),
+  SP("冰洋洞天",140,350,"dong","西北冰洋 · 冰下洞天","冰海之下的洞天。",[]),
+  SP("鲲溟",85,540,"beast","北冥之海 · 鲲鱼遗种","《庄子》北冥有鱼，其名为鲲，化鹏则南徙。",[]),
+  SP("凫徯",300,780,"beast","古战场边缘兵兆 · 见则有兵","《山海经》凫徯，现则主兵戈，行营见之即戒备。",[]),
+  SP("梼杌",430,450,"beast","北荒深处 · 四凶之一","《左传》四凶梼杌，凶顽难驯，蛰伏古战场北缘。",[])
+ ],
+ routes:[
+  {n:"勘冢路线",kind:"road",pts:[[500,1010],[580,810],[500,760],[500,660]],d:"镇北城→北荒行营→战尘洞天→焚法古战场，须持勘冢令、结队而行。"}
+ ]
+};
+
+/* ============================================================
+   十三·补 四张分图事无巨细扩充（界碑/坊里/奇地/猎道）
+============================================================ */
+SUBMAPS.nan.points.push(
+ SP("人兽双语界碑",500,188,"pass","全山脉唯一刻着人字的界碑","开灵谷口立碑，一面人族文字、一面兽族纹迹，由御兽谷与山主会共立，私猎开灵谷幼兽者人妖两界共讨。",[]),
+ SP("瘴线碑",500,838,"pass","瘴线以内，人妖皆禁","山主会所立，封豨三千年每日沿此线走一圈，蹄印即界；线南便是瘴海之眼方向。",[]),
+ SP("金风妖律碑",178,606,"pass","刻妖律十二条全文","陆吾亲手写了其中九条，夺丹之刑、断修之罚皆在此执行，妖吃妖可以、妖违约不行。",[]),
+ SP("永燃火碑",500,788,"zone","焰羽岭界碑 · 一簇三千年不熄之火","焰羽林的火三千年不熄也三千年不扩，火属妖兽以火为食、折寿两成，故南岭之兽最拼命。",[]),
+ SP("黑龙潭",500,912,"zone","巴蛇蛰居之潭，界碑沉于潭底","巴蛇三百年不出潭，拓碑靠御兽谷潜水、墨鳞在水面接应，三百年没让一个人湿过鞋。",[]),
+ SP("青丘祖祠",824,868,"secret","九尾壁画藏着九尾之谜","胡蓉每甲子亲手为三千年不灭的祠灯添油；青丘独门生意『记忆寄存』，按时计费。",[["生意","皮货·幻境·记忆寄存"]]),
+ SP("雷鼓轮牧区",500,462,"zone","各岭低阶兽口的安全轮牧地","雷鼓原无界、凡妖可入，也是开灵谷幼兽的实践场，夔鼓心跳即会钟、三万年未乱。",[])
+);
+SUBMAPS.dong.points.push(
+ SP("泣珠潭",880,428,"zone","鲛人泣泪成珠，每泣一珠折寿一年","鲛珠为神品材，鲛人不轻易泣；潭畔即鲛人织绡坊，织水成绡、轻如烟雾。",[]),
+ SP("鲛绡织坊",824,520,"ward","织水成绡的海底坊里","珠民、绡匠、王庭武士三等社会，鲛绡与避水珠、鲛符为东海三大贸易物。",[]),
+ SP("明州船坞",230,702,"ward","『明州船』之乡，大船可载千人","海船须在此领船牌方可出海，船坞与临海军港共撑东洲海运。",[]),
+ SP("约符三十里线",990,668,"pass","非鲛人持约符可至归墟壑口外三十里","再进一步化躯以下即被万水漩涡卷入；归墟洞天为唯一可安全近观处。",[]),
+ SP("火鲸渔场",824,944,"zone","夏三月火鲸季 · 配额猎","火鲸为四~六阶古血脉海兽，火部鳞部宝材之源，猎季配额由散岛联盟发放。",[]),
+ SP("扶摇风眼",150,118,"zone","风属洞天试飞场 · 罡风最烈处","飞行法器在此试飞，『高飞不过三千丈』的铁律即源于高空罡风乱流。",[])
+);
+SUBMAPS.xi.points.push(
+ SP("楼兰水仓",630,612,"ward","丝路命脉 · 一囊清水换一枚下品灵石","沙海深处水比灵石贵，楼兰为十二城邦中最大补给站，金沙陀氏商队总仓在此。",[]),
+ SP("龟兹乐坊",300,602,"ward","音律一脉在西域最盛之处","胡旋与梵音并存，音攻音防与音律修士辈出，是丝路夜行唯一可闻乐而歇的城邦。",[]),
+ SP("火井之眼",420,762,"zone","沙漠之下的地火火脉之眼","火井洞天据其上，火浣布（火鼠毛织）与火属材料由此产出，寒夜沙海的暖源。",[]),
+ SP("扛天桩·第一柱",180,172,"zone","入门试炼：扛第一柱威压一炷香","断柱每上一千丈威压倍增，历年通过率不足一成；圣体宗规矩『伤而不救』。",[]),
+ SP("琅玕换物台",118,462,"secret","每甲子一次的琅玕会","三头遗民摆出三枚琅玕之果，换人族三样东西、不容还价；上一次要了《禹贡》、扬州镜、洛邑黄酒。",[]),
+ SP("沙暴带",150,712,"zone","沙海中的灵暴，能掀翻商队","丝路三不规矩：不夜行、不弃同伴、不捡路上东西——孤零零的宝物十有八九是饵。",[])
+);
+SUBMAPS.bei.points.push(
+ SP("怨气海红线",500,706,"pass","持甲令方可至的核心边界","勘冢令分丙乙甲：丙令外围捡漏、乙令指定冢区、甲令怨气海边缘，法历五万年仅发过九张。",[]),
+ SP("魂门",500,108,"ruin","万魂所归之门，生人入则魂被收","鬼修持鬼牌入外垣登记，生人须持道盟、幽都双印问魂令方至外垣，不得入魂门。",[]),
+ SP("鬼籍外垣",500,206,"ward","鬼籍登记的人间接口","玄冥洞天驻都使，『魂门夜启』后立鬼籍制度；近十年野鬼暴增，都主传话：有人在收魂。",[]),
+ SP("博父换货集",872,402,"ward","博父部以兽皮易盐铁之处","雪原洞天为人族指定换货地，夸父后裔巨人逐冰兽游猎，与雪原妖兽三代互不越界。",[]),
+ SP("天光采集崖",650,232,"zone","天光砂唯一采集点","极光之下凝砂，为神道养魂辅材；极光之夜博父人『听龙眠』，猎人禁入雪原深处。",[]),
+ SP("听龙眠地",150,472,"zone","博父人至今不信烛龙已死","雪原夜里会如胸膛般起伏『呼吸』，博父人只说『它在睡』，来过的拾龙人只回来一个。",[]),
+ SP("冻土裂缝群",258,706,"zone","阴煞教藏身的冻土裂缝","教义不违法、行为违法，道盟禁司常年盯着；怨气与阴煞交织，是血河古坛的暗门。",[])
+);
+
+/* ============================================================
+   十四、博录天书数据（境界 / 功法 / 万宝 / 万妖 / 纪年 / 悬案）
+============================================================ */
+const CODEX={
+ realmsBlood:[
+  [1,"启源境","开窍·通感·凝息","灵枢"],[2,"孕气境","微芒·感元·通周","婴炁"],
+  [3,"炼血境","初炼·深化·赤金","血王"],[4,"通脉境","正经贯通·任督冲关·六脉纵横","八脉大开"],
+  [5,"锻骨境","四肢强化·脊柱铸造·全骨归一","金骨"],[6,"铸脏境","心脾重铸·肺肾扩充·肝木圆满","五脏金丹"],
+  [7,"造髓境","四肢置换·躯干置换·脊髓颅骨","炁髓化玉"],[8,"化躯境","感应天地·同步天地·天地即我","混沌肉身"],
+  [9,"归真境","返璞·藏锋·无相","归墟之心"],[10,"混元境","合一·永驻·不朽","混元道体"]],
+ realmsSpirit:[
+  [1,"觉知境","觉醒·清明·定神","慧眼"],[2,"开智境","萌动·清晰·初醒","灵眸"],
+  [3,"识海境","混沌开辟·虚空澄清·性格镜像","识海成界"],[4,"神念境","触须萌生·操控初现·圆满","念如实质"],
+  [5,"观想境","轮廓模糊·本象清晰·本象即我","本象显圣"],[6,"魂锻境","抗压之炼·反制之炼·圆满自愈","不灭心神"],
+  [7,"元神境","元神初凝·出窍探游·攻守皆备","元神不灭"],[8,"证道境","感天地·影响天地·天地即我","合道之神"],
+  [9,"圆满意境","无我·无念·无执","寂照之灵"],[10,"混洞境","无始·无终·无界","混洞之主"]],
+ stage:[
+  ["内圈 · 中洲九州","第1–4境","启源→孕气→炼血→通脉（血）/ 觉知→开智→识海→神念（神）","王法道盟最严、资源最稳，前期学规矩、攒家底"],
+  ["中圈 · 四域四海","第5–7境","锻骨→铸脏→造髓（血）/ 观想→魂锻→元神（神）","规矩减半、机缘翻倍，中期闯荡、立业、结盟"],
+  ["外圈 · 八荒禁地","第8–10境","化躯→归真→混元（血）/ 证道→圆满→混洞（神）","无规矩即规矩，后期探禁地、揭悬案、证大道"]],
+ gongfa:[
+  ["人阶","启源→孕气 / 觉知→开智","流通货，村镇坊市有售，散修立身之本","浩如烟海"],
+  ["地阶","炼血→通脉→锻骨 / 识海→神念→观想","家族、中小宗门立族之基","一郡数十门"],
+  ["天阶","铸脏→造髓→化躯 / 魂锻→元神→证道","大宗门大王朝底蕴，概不外售","一州个位数"],
+  ["道阶","归真→混元 / 圆满→混洞","圣地太古道统镇世之物，有价无市","天下≤二十部"],
+  ["自然阶","超越 · 天人合一","传说中的传说，从无完整传承","仅残篇传说"]],
+ skill:["一转·入门（窥径）","二转·小成（登堂）","三转·大成（入室）","四转·圆满（手熟）","五转·入神（极熟·天才专属）"],
+ weapon:["技境·熟其器","势境·借其势","意境·立其意","域境·布其域","道境·合其道","化境·忘其器"],
+ wanbaoPin:[
+  ["基础品","性属『和』，形神通用","性平效缓量大价低，修炼文明的柴米油盐，坊市七成是基础品"],
+  ["血品","性属『刚烈』，专益于形（肉身）","壮气血强筋骨，色赤金、触之温热，体修命根子；神修用之十去其七"],
+  ["神品","性属『清寒』，专益于神（精神）","安魂清识壮神念，色青白、触之清凉，神修枕边物；血修用之十去其七"]],
+ wanbaoGrade:[
+  ["人阶","凡器·凡用·凡植(十年)·凡材·一二转丹·凡符","无丹兽"],
+  ["地阶","灵器·灵用·灵植(百年)·灵材·三四转丹·灵符","兽丹初凝"],
+  ["天阶","法宝·宝用·宝植(千年)·宝材·五六转丹·宝符","兽丹通灵"],
+  ["道阶","道器·道用·道植(万年)·道材·七八转丹·道符","兽丹化形"],
+  ["自然阶","圣器·圣用·圣植(天养无龄)·圣材·九转道丹·圣符","圣兽"]],
+ wanbaoKe:["纳物之器（储物）","飞行之器","防护之器","辅修之器","幻音之器（幻术传讯）","保命之器","域阵之器（领域阵眼）","日用杂项"],
+ wanbaoYuan:[["天养","天地自然孕育，灵性最足也最凶险"],["人炼","百艺炼制，规制可验，坊市主流"],["兽蕴","灵兽体内所蕴，自带兽性、血品居多"],
+  ["遗承","古墓战场祖师洞府所遗，机缘与凶险并存"],["田植","灵田人工培育，产量稳、灵性逊天养三成"]],
+ beast:[
+  [1,"启源级","吞气","本能","150岁","百万级","风狼·青牙"],[2,"孕气级","吞气→炼形","趋利避害","300岁","百万级","铁背熊·阿仓"],
+  [3,"炼血级","炼形","会设伏","500岁","百万级","黑水蛇·驳"],[4,"通脉级","炼形→醒神","懂群战","700岁","十万级","鹿蜀·火鲸"],
+  [5,"锻骨级","醒神","开智","1000岁","十万级","毕方"],[6,"铸脏级","三相圆满","语人(部分)","1500岁","约三千","夔·英招"],
+  [7,"造髓级","阶位稳固","兽王","2500岁","约二百","穷奇·梼杌"],[8,"化躯级","—","化形","5000岁(太古二万)","十山主+约二十隐阶","十山主·玄溟"],
+  [9,"归真级","—","传说","1万岁(太古四万)","传说一两位","鲲溟"],[10,"混元级","—","典籍","与山河同寿","仅存典籍","圣兽之列"]],
+ beastBu:[
+  ["鳞部","龙蛟蛇鱼之属","隐而深、寿长记仇","水泽主场·寿元·诡谲血脉神通","离水减成、修行慢","龙"],
+  ["毛部","虎豹熊猿狼狐豕","烈而群、血气最盛","肉身·速度·群战","寿元平平、易怒","麒麟"],
+  ["羽部","鹏鹰鸾鹤鸦雀","高而傲、独来独往","空域·目力·速度","落地减成、负重弱","凤"],
+  ["甲部","龟鳖犀蝎虫甲","钝而固、最耐熬","防御·寿元·毒","速度慢、攻弱","龟"],
+  ["异部","不属四部者","不可常理论","各有奇能","各有奇缺","—"]],
+ beastBlood:[["太古血脉","龙/凤/麒麟/白泽/夔，八阶起步可至十阶，每代稀释、不可再生"],
+  ["古血脉","毕方/穷奇/英招/白虎/九尾狐，六阶起步可至八阶，可合谱联姻"],
+  ["杂血脉","绝大多数妖兽，上限不定，兽潮兵源与人口基本盘"],
+  ["初开灵","凡兽初开灵智，一切皆有可能（袁霆即此出身）"]],
+ masters:[["苍溟","青鹏·太古羽部","首座，巡天垂云，约一万八千岁"],["袁霆","白猿·初开灵","武道山主，最年轻约二千六百岁"],
+  ["巴蛇","黑蛟·古血脉鳞部","蛰居之主，三百年不出潭"],["夔鼓","夔牛·太古异部","战鼓之主，心跳三万年未乱"],
+  ["陆吾","白虎·古血脉毛部","执法之主，白虎圣脉最后一头"],["烛九","自称烛龙血脉(存疑)","主战之首，以开阖为昼夜"],
+  ["毕离","毕方·古血脉羽部","烈焰之主，守永燃焰羽林"],["应客","应龙后裔·太古鳞部","外交之主，万灵之约妖族约使"],
+  ["封豨","大豕·古血脉毛部","守界之主，三千年巡瘴线"],["白泽","太古异部","军师，知万物之情，口述《万灵谱》"]],
+ era:[
+  ["神话纪","十万年前以上","混沌开辟、四极立、建木为天地之梯、十日浴于汤谷；后建木折、天地隔。十大禁地皆其遗迹。"],
+  ["上古·口传纪","约八万年前","人族先民始修，口传心授、法随人亡十不存一。"],
+  ["上古·五仙定阶纪","约六万年前","第一位集法大能立『五等三成』品阶制。"],
+  ["上古·人妖之战","约五万八千年前","人妖第一次全面战争持续千年，划岭而治，万兽山脉之界始。"],
+  ["中古·改制纪","约五万五千年前","重定五阶十五品，颁五阶量天尺令万物与功法同阶，立鉴功/鉴宝台。"],
+  ["中古·汲渊之乱","约五万二千年前","归真境大能汲归墟之水炼器，漩涡反噬身死、东海三城化泽国，立『地不扰渊事』铁则。"],
+  ["中古·焚法之劫","约五万年前(战三百年)","魔道联军『灭法』，焚天阶以上功法百余门、毁道碑十七座、断灵脉十七条；怨气海之战双方战死逾三十万。今世资源匮乏总根源。"],
+  ["近古·复法纪","五万~两万年前","重修功谱物谱、立三十六熟练碑、三大祖师补回三部天阶；大禹铸九鼎建王朝、立法鼎之盟、签万灵之约；魂门夜启后建鬼籍制度。"],
+  ["近古·末次大潮","法历前约两万年","六百年大潮，三边城两破一存，人族战死十一万，以灵脉共享三支系提前结束。"],
+  ["今世","两万年前~至今","《形神合炼·混元录》成书；百年前雍鼎现裂纹；三年前建木现绿芽；今为法历五万零三百年，灵潮第三年，下一次大潮在三十年内。"]],
+ cases:[
+  ["焚法之劫的真相","魔道三宗·道盟·所有道统","『不是我们要烧法，是有人把法递给了我们』，递法者是谁？","联动 悬案8·悬案6"],
+  ["建木新芽","建木守者·四圣地","三年前枯骸上现一点绿芽，守者否认。","联动 悬案7"],
+  ["第九鼎之谜","大禹皇族·道盟","雍鼎百年前现裂纹、秘而不宣，雍州灵气确在衰减。","联动 悬案7"],
+  ["大潮前的万灵之约","道盟战司·御兽谷·山主会","大潮将至，山主会主战与守约对立，三十年内最大地缘议题。","联动 悬案5"],
+  ["鬼籍异动","幽都守者·禁司","近十年野鬼暴增、多在古战场，都主：有人在收魂。","联动 悬案4"],
+  ["夜市的主人","万宝楼·禁司·血河宗","黑市操盘者查无实据，抽成一成流向无名祖师冢香火钱。","联动 悬案1"],
+  ["雍鼎裂纹下的东西","大禹皇族·圣体宗","雍鼎下压的不只是灵脉——不周柱根在雍州也有。","联动 悬案2·3"],
+  ["道盟内部的递法者","道盟长老会","若当年有人递法给魔道，此人今天还在道盟吗？","联动 悬案1"]]
+};
+/* ============================================================
+   类别 / 图层 / 叠加 / 主题（含本地记忆）
+============================================================ */
+const CATDEF={
+ cap:{n:"王朝帝都",color:"#bd842f",shape:"seal",layer:"settle",pr:0,r:11},
+ city:{n:"城邑州府",color:"#8a6633",shape:"dot",layer:"settle",pr:1,r:8},
+ jun:{n:"郡县",color:"#a08c5e",shape:"small",layer:"settle",pr:3,r:4.5},
+ port:{n:"港口",color:"#2f86a6",shape:"diamond",layer:"settle",pr:2,r:7},
+ tribe:{n:"部族残族",color:"#8f7440",shape:"dashdot",layer:"settle",pr:2,r:7},
+ pass:{n:"关隘渡口",color:"#3f7191",shape:"diamond",layer:"pass",pr:2,r:6},
+ holy:{n:"四大圣地",color:"#b04a3a",shape:"star",layer:"force",pr:0,r:12},
+ sect:{n:"上宗中宗",color:"#4f7d49",shape:"tri",layer:"force",pr:1,r:8},
+ family:{n:"修行世家",color:"#8a6fb0",shape:"hex",layer:"force",pr:2,r:7},
+ guild:{n:"商帮行会",color:"#3f8a8b",shape:"rsq",layer:"force",pr:2,r:7},
+ force:{n:"势力 · 行会教派军镇",color:"#3f6a8b",shape:"rsq",layer:"force",pr:2,r:7},
+ demon:{n:"魔道残党",color:"#7b2e38",shape:"tri2",layer:"force",pr:1,r:8},
+ dong:{n:"三十六洞天",color:"#7d63b3",shape:"dong",layer:"dong",pr:2,r:6.5},
+ fudi:{n:"福地",color:"#5f9a6c",shape:"plus",layer:"fudi",pr:3,r:5.5},
+ ruin:{n:"八荒禁地",color:"#c03f36",shape:"ruin",layer:"ruin",pr:1,r:10},
+ secret:{n:"名秘境",color:"#cf8a36",shape:"secret",layer:"secret",pr:2,r:7},
+ market:{n:"坊市",color:"#b5651d",shape:"tag",layer:"market",pr:2,r:6.5},
+ case:{n:"八大悬案",color:"#9a3b86",shape:"case",layer:"case",pr:1,r:9},
+ beast:{n:"名兽 · 山主兽王",color:"#c27a26",shape:"rsq",layer:"beast",pr:1,r:7.5},
+ ridge:{n:"妖岭谷地",color:"#3d8b70",shape:"dot",layer:"ridge",pr:1,r:8},
+ vein:{n:"断脉 · 灵脉之伤",color:"#7a5a9e",shape:"ruin",layer:"ling",pr:2,r:7},
+ zone:{n:"天象 · 灵属带",color:"#4a8fbf",shape:"diamond",layer:"ling",pr:2,r:6.5},
+ ward:{n:"都城坊里",color:"#b08a4a",shape:"small",layer:"settle",pr:2,r:4.5}
+};
+const LAYERGROUPS=[
+ ["settle","城邑 · 州郡县港 · 都坊"],["pass","关隘 · 渡口"],["force","宗门 · 世家 · 势力"],
+ ["dong","三十六洞天"],["beast","名兽 · 山主兽王"],["fudi","七十二福地"],["ruin","十大禁地"],["secret","十五名秘境"],
+ ["ling","灵脉 · 断脉 · 天象"],["market","坊市"],["case","八大悬案"]];
+const DEF_LAYERS={settle:true,pass:true,force:true,ruin:true,dong:true,market:true,beast:true,ridge:true,ling:true,fudi:false,secret:false,case:false};
+const DEF_TOGGLE={routes:true,tele:false,flow:true,ring:false,grid:false,visited:false,measure:false,prov:true,vein:false};
+const MOUNTAIN_RANGES=[
+ [[640,330],[690,360],[700,450]],[[1040,430],[1076,402],[1120,470]],
+ [[470,520],[560,560],[660,620]],[[200,300],[250,360],[260,430]],
+ [[560,760],[700,780],[860,790],[1000,770]],[[500,80],[760,70],[1020,90]]];
+const ROUTE_STYLE={river:["#3f7fa6",3.4],canal:["#4a9a8e",2.6],road:["#b08a4a",2.2],sea:["#5b93b8",1.8]};
+const store={get(k,d){try{const v=localStorage.getItem("xsht_"+k);return v==null?d:JSON.parse(v);}catch(e){return d;}},
+ set(k,v){try{localStorage.setItem("xsht_"+k,JSON.stringify(v));}catch(e){}}};
+let LAYERS=Object.assign({},DEF_LAYERS,store.get("layers",{}));
+let TOGGLE=Object.assign({},DEF_TOGGLE,store.get("toggle",{}));
+let theme=store.get("theme","scroll");document.documentElement.dataset.theme=theme;
+let visited=new Set(store.get("visited",[]));
+
+/* ============================================================
+   画布 & 相机（含惯性 fling、缓动、缩放钳制）
+============================================================ */
+const stage=$("stage"),ctx=stage.getContext("2d");
+let DPR=1,VPW=innerWidth,VPH=innerHeight;
+let cam={x:800,y:500,z:0.62},camTarget={x:800,y:500,z:0.62};
+let inertia={vx:0,vy:0,active:false};
+let mode="world",subKey=null,CUR=null;
+function curBounds(){if(mode==="sub"&&CUR)return{x0:0,y0:0,x1:CUR.w,y1:CUR.h};return{x0:-260,y0:-180,x1:1860,y1:1180};}
+let terrainCanvas=document.createElement("canvas"),terrainReady=false,TERRAIN_CACHE={};
+let hover=null,selPlace=null,selArea=null,selAreaType=null;
+let measurePts=[],T=0,measuring=TOGGLE.measure||false,suppressTapUntil=0;
+const ZMIN=0.16,ZMAX=8;
+const w2s=(x,y)=>[(x-cam.x)*cam.z+VPW/2,(y-cam.y)*cam.z+VPH/2];
+const s2w=(x,y)=>[(x-VPW/2)/cam.z+cam.x,(y-VPH/2)/cam.z+cam.y];
+function resize(){
+ DPR=Math.min(2,devicePixelRatio||1);VPW=innerWidth;VPH=innerHeight;
+ stage.width=VPW*DPR;stage.height=VPH*DPR;stage.style.width=VPW+"px";stage.style.height=VPH+"px";
+ ctx.setTransform(DPR,0,0,DPR,0,0);
+}
+addEventListener("resize",resize);resize();
+function clampCam(){
+ const b=curBounds();
+ const halfW=VPW/2/camTarget.z,halfH=VPH/2/camTarget.z;
+ const spanX=b.x1-b.x0,spanY=b.y1-b.y0;
+ // 视口比图大时居中，避免被钳到一侧
+ if(halfW*2>=spanX)camTarget.x=(b.x0+b.x1)/2;else camTarget.x=clamp(camTarget.x,b.x0+halfW,b.x1-halfW);
+ if(halfH*2>=spanY)camTarget.y=(b.y0+b.y1)/2;else camTarget.y=clamp(camTarget.y,b.y0+halfH,b.y1-halfH);
+}
+function flyTo(x,y,z){camTarget={x,y,z:z==null?camTarget.z:clamp(z,ZMIN,ZMAX)};inertia.active=false;clampCam();}
+function fitRect(x0,y0,x1,y1,pad=0.9){
+ const z=clamp(Math.min(VPW/(x1-x0),VPH/(y1-y0))*pad,ZMIN,ZMAX);
+ flyTo((x0+x1)/2,(y0+y1)/2,z);
+}
+/* 进入/退出区域详图 */
+function hideDetail(){detail.classList.remove("show");document.body.classList.remove("reading");dStack=[];}
+function hideContext(){cb.classList.remove("show");cbRec=null;cbSubKey=null;}
+function enterSub(key,focus){
+ const sub=SUBMAPS[key];if(!sub)return;
+ hideDetail();hideContext();
+ mode="sub";subKey=key;CUR=sub;selPlace=null;selArea=null;selAreaType=null;
+ $("subcrumb").classList.add("show");$("scName").textContent=sub.name;renderScMenu();
+ onEnterSub(key);
+ if(focus)flyTo(focus.x,focus.y,focus.z||2.4);else fitRect(0,0,sub.w,sub.h,0.95);
+}
+function zFitCurrent(){if(mode==="sub"&&CUR)fitRect(0,0,CUR.w,CUR.h,0.95);else VIEWS.world();}
+function exitSub(){mode="world";subKey=null;CUR=null;$("subcrumb").classList.remove("show");
+ onExitSub();
+ hideContext();hideDetail();VIEWS.world();}
+function toWorld(){mode="world";subKey=null;CUR=null;$("subcrumb").classList.remove("show");}
+const VIEWS={
+ world(){toWorld();fitRect(40,30,1560,980,0.98);setViewBtn("world");},
+ central(){toWorld();fitRect(440,276,1180,720,0.92);setViewBtn("central");},
+ bei(){toWorld();fitRect(430,28,1182,272,0.95);setViewBtn("bei");},
+ xi(){toWorld();fitRect(28,248,432,722,0.95);setViewBtn("xi");},
+ dong(){toWorld();fitRect(1170,250,1566,722,0.95);setViewBtn("dong");},
+ nan(){toWorld();fitRect(500,712,1092,986,0.95);setViewBtn("nan");}
+};
+function zoomAt(sx,sy,f){
+ const[wx,wy]=s2w(sx,sy);camTarget.z=clamp(camTarget.z*f,ZMIN,ZMAX);
+ const[wx2,wy2]=s2w(sx,sy);camTarget.x+=wx-wx2;camTarget.y+=wy-wy2;
+ inertia.active=false;clampCam();
+}
+
+/* ============================================================
+   程序化地形 Worker（内联 Blob，保证单文件离线）
+============================================================ */
+function terrainWorker(){
+ function hash(x,y,s){let h=Math.imul(x|0,374761393)^Math.imul(y|0,668265263)^Math.imul(s|0,1442695041);
+  h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296;}
+ function smooth(t){return t*t*(3-2*t);}
+ function noise(x,y,s){const ix=Math.floor(x),iy=Math.floor(y),fx=x-ix,fy=y-iy;
+  const u=smooth(fx),v=smooth(fy);
+  const a=hash(ix,iy,s),b=hash(ix+1,iy,s),c=hash(ix,iy+1,s),d=hash(ix+1,iy+1,s);
+  return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v;}
+ function fbm(x,y,s,oct){let a=.5,v=0,n=0;for(let i=0;i<oct;i++){v+=a*noise(x,y,s+i*101);n+=a;a*=.5;x*=2.03;y*=2.03;}return v/n;}
+ function ridge(x,y,s,oct){let a=.5,v=0,n=0;for(let i=0;i<oct;i++){let r=1-Math.abs(2*noise(x,y,s+i*71)-1);r*=r;v+=a*r;n+=a;a*=.55;x*=2.1;y*=2.1;}return v/n;}
+ function mix(a,b,t){return a+(b-a)*t;}
+ function ramp(stops,t){if(t<=stops[0][0])return stops[0][1];for(let i=1;i<stops.length;i++){if(t<=stops[i][0]){const[a,c0]=stops[i-1],[b,c1]=stops[i],k=(t-a)/(b-a);
+  return[mix(c0[0],c1[0],k),mix(c0[1],c1[1],k),mix(c0[2],c1[2],k)];}}return stops[stops.length-1][1];}
+ const LAND={
+  0:[[0,[214,205,168]],[.32,[196,201,140]],[.58,[150,168,118]],[.78,[120,134,104]],[.92,[176,168,148]],[1,[236,234,228]]],
+  1:[[0,[222,229,234]],[.4,[206,218,228]],[.7,[196,210,224]],[.86,[232,238,244]],[1,[250,252,255]]],
+  2:[[0,[228,206,150]],[.36,[214,186,120]],[.66,[196,162,98]],[.85,[178,148,96]],[1,[214,196,166]]],
+  3:[[0,[206,212,160]],[.34,[158,186,130]],[.62,[120,158,116]],[.85,[96,130,104]],[1,[220,226,214]]],
+  4:[[0,[186,200,138]],[.3,[118,166,104]],[.6,[78,132,86]],[.82,[58,104,70]],[1,[206,214,190]]]};
+ const SEA=[[0,[30,58,82]],[.4,[40,78,106]],[.72,[64,112,140]],[.92,[108,150,172]],[1,[168,198,210]]];
+ function pip(poly,x,y){let ins=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const[xi,yi]=poly[i],[xj,yj]=poly[j];
+  if(((yi>y)!=(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi))ins=!ins;}return ins;}
+ self.onmessage=function(e){
+  const{w,h,WW,WH,regions,ranges}=e.data;
+  const n=w*h,bio=new Uint8Array(n),dist=new Float32Array(n),elev=new Float32Array(n);
+  for(let y=0;y<h;y++){const wy=y/h*WH;for(let x=0;x<w;x++){const wx=x/w*WW;let b=9;
+   for(const r of regions){if(pip(r.poly,wx,wy)){b=r.biome;break;}}bio[y*w+x]=b;}}
+  const INF=1e9;for(let i=0;i<n;i++)dist[i]=bio[i]===9?0:INF;
+  const pass=(dx,dy)=>{for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;let best=dist[i];
+   if(x+dx>=0&&x+dx<w){const v=dist[i+dx]+1;if(v<best)best=v;}
+   if(y+dy>=0&&y<h){const v=dist[i+dy*w]+1;if(v<best)best=v;}dist[i]=best;}};
+  pass(1,0);pass(-1,0);pass(0,1);pass(0,-1);pass(1,1);pass(-1,-1);pass(1,-1);pass(-1,1);
+  for(let y=0;y<h;y++){const wy=y/h*WH;for(let x=0;x<w;x++){const i=y*w+x,wx=x/w*WW,b=bio[i];
+   const warp=fbm(wx/230,wy/230,3,3)*2.6-1.3;
+   const base=fbm(wx/165+warp*2.2,wy/165+warp*1.7,17,4);
+   const rg=ridge(wx/78+warp,wy/78,29,4);
+   let e;if(b===9){e=-0.25-base*0.35;}else{
+    const inland=1-Math.exp(-dist[i]/26);let mtn=rg*0.5;
+    for(const ln of ranges){for(let k=0;k<ln.length;k++){const[px,py]=ln[k];const dd=Math.hypot(wx-px,wy-py);
+     if(dd<70){mtn=Math.max(mtn,(1-dd/70)*0.85*ridge(wx/40,wy/40,55+k,3));}}}
+    e=0.18+inland*0.34+base*0.30+mtn*0.42;e=Math.min(1,e);}
+   elev[i]=e;}}
+  const out=new Uint8ClampedArray(n*4);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,b=bio[i],e=elev[i],o=i*4;
+   let col;if(b===9){const dt=clamp01((-e)/0.55);col=ramp(SEA,dt);}else{col=ramp(LAND[b]||LAND[0],clamp01(e));}
+   const l=elev[y*w+Math.max(0,x-1)],rr=elev[y*w+Math.min(w-1,x+1)];
+   const u=elev[Math.max(0,y-1)*w+x],dn=elev[Math.min(h-1,y+1)*w+x];
+   const gx=(rr-l)*14,gy=(dn-u)*14,inv=1/Math.sqrt(1+gx*gx+gy*gy);
+   let light=(-gx*-0.55-gy*-0.55+0.62)*inv;light=Math.max(.66,Math.min(1.18,light));
+   let R=col[0]*light,G=col[1]*light,B=col[2]*light;
+   if(b!==9){const lv=Math.floor(e*20),lvR=Math.floor((e+0.012)*20);if(lv!==lvR){R*=.86;G*=.86;B*=.84;}}
+   if(b!==9){let seaN=false;for(const[ox,oy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+ox,ny=y+oy;if(nx>=0&&nx<w&&ny>=0&&ny<h&&bio[ny*w+nx]===9)seaN=true;}
+    if(seaN){R=mix(R,238,.5);G=mix(G,232,.5);B=mix(B,214,.5);}}
+   const gr=(hash(x,y,135)-.5)*5;
+   out[o]=clamp255(R+gr);out[o+1]=clamp255(G+gr);out[o+2]=clamp255(B+gr);out[o+3]=255;}
+  function clamp01(v){return v<0?0:v>1?1:v;}
+  function clamp255(v){return v<0?0:v>255?255:v;}
+  self.postMessage({terrain:out.buffer,w,h},[out.buffer]);
+ };
+}
+function buildTerrain(){
+ const W=1024,H=640;let worker;
+ try{worker=new Worker(URL.createObjectURL(new Blob(["("+terrainWorker.toString()+")()"],{type:"text/javascript"})));}
+ catch(e){worker=null;}
+ setLoad(28);
+ if(worker){
+  worker.postMessage({w:W,h:H,WW:WORLD.w,WH:WORLD.h,regions:REGIONS.map(r=>({poly:r.poly,biome:r.biome})),ranges:MOUNTAIN_RANGES});
+  worker.onmessage=ev=>{paintTerrain(ev.data.terrain,ev.data.w,ev.data.h);worker.terminate();};
+  worker.onerror=()=>flatTerrain();
+ }else flatTerrain();
+ setTimeout(()=>{if(!terrainReady)flatTerrain();},1800);
+}
+function paintTerrain(buf,W,H){
+ const c=document.createElement("canvas");c.width=W;c.height=H;
+ c.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(buf),W,H),0,0);
+ terrainCanvas=c;terrainReady=true;setLoad(88);finishLoad();
+}
+function flatTerrain(){
+ if(terrainReady)return;const W=1024,H=640,c=document.createElement("canvas");c.width=W;c.height=H;const g=c.getContext("2d");
+ g.fillStyle="#5b8ea3";g.fillRect(0,0,W,H);
+ REGIONS.forEach(r=>{const col={0:"#c4c996",1:"#d8e2ea",2:"#dcc188",3:"#a6c08c",4:"#86ac72"}[r.biome];
+  g.fillStyle=col;g.beginPath();r.poly.forEach((p,i)=>i?g.lineTo(p[0]/1600*W,p[1]/1000*H):g.moveTo(p[0]/1600*W,p[1]/1000*H));g.closePath();g.fill();});
+ terrainCanvas=c;terrainReady=true;finishLoad();
+}
+/* 为每张分图异步生成同款程序化地形（内联 Worker，单文件离线；失败则用平面兜底） */
+function genSubTerrains(){
+ Object.values(SUBMAPS).forEach(sub=>{
+  let worker;try{worker=new Worker(URL.createObjectURL(new Blob(["("+terrainWorker.toString()+")()"],{type:"text/javascript"})));}catch(e){return;}
+  const W=560,H=Math.max(360,Math.round(560*sub.h/sub.w));
+  worker.postMessage({w:W,h:H,WW:sub.w,WH:sub.h,regions:sub.areas.map(a=>({poly:a.poly,biome:a.biome===9?9:sub.biome})),ranges:sub.ranges||[]});
+  worker.onmessage=ev=>{const c=document.createElement("canvas");c.width=ev.data.w;c.height=ev.data.h;
+   c.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(ev.data.terrain),ev.data.w,ev.data.h),0,0);
+   TERRAIN_CACHE[sub.key]=c;worker.terminate();};
+  worker.onerror=()=>{try{worker.terminate();}catch(e){}};
+ });
+}
+function drawSubFlat(sub){
+ const g=ctx;g.fillStyle=theme==="night"?"#0b1730":"#7fa6b8";g.fillRect(0,0,sub.w,sub.h);
+ sub.areas.forEach(a=>{const ab=a.biome===9?9:sub.biome;const col={0:"#c4c996",1:"#d8e2ea",2:"#dcc188",3:"#a6c08c",4:"#86ac72",9:"#7fa6b8"}[ab]||"#b8c490";
+  g.beginPath();a.poly.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.fillStyle=col;g.fill();});
+}
+/* 中洲详图：由主图九州多边形与全部中洲图记自动变换生成，确保与全境图完全一致、无遗漏 */
+function buildCentralSub(){
+ const CX0=418,CY0=260,CK=1.22,COX=36,COY=30,W=986,H=624;
+ const tx=x=>(x-CX0)*CK+COX,ty=y=>(y-CY0)*CK+COY;
+ const central=REGIONS.find(r=>r.id==="central");
+ const provBiome={冀州:1,兖州:0,青州:3,徐州:3,荆州:3,扬州:3,豫州:0,梁州:2,雍州:2};
+ const areas=PROV.map(pr=>({n:pr.n,poly:pr.poly.map(q=>[tx(q[0]),ty(q[1])]),cx:tx(pr.cx),cy:ty(pr.cy),
+  line:pr.line,desc:pr.desc,kv:pr.kv,q:pr.q,master:"",beast:"",biome:provBiome[pr.n]??0}));
+ const points=PLACES.filter(p=>pointIn(central.poly,p.x,p.y)).map(p=>{
+  const q=Object.assign({},p);q.x=tx(p.x);q.y=ty(p.y);return q;});
+ const inC=q=>q.every(([x,y])=>pointIn(central.poly,x,y));
+ const routes=ROUTES.filter(rt=>inC(rt.pts)).map(rt=>({n:rt.n,kind:rt.kind,d:rt.d,pts:rt.pts.map(q=>[tx(q[0]),ty(q[1])])}));
+ const tele={hub:[tx(TELE_HUB[0]),ty(TELE_HUB[1])],nodes:TELE_NODES.filter(nd=>pointIn(central.poly,nd[1],nd[2])).map(nd=>[nd[0],tx(nd[1]),ty(nd[2])])};
+ return{key:"central",name:"中洲 · 九州详圖（帝都安邑）",w:W,h:H,biome:0,
+  note:"中洲九州逐州放大：三都、州治郡县、十三关隘、上宗圣地世家、四渎运河与传送网全在其中。点州域看逐州十目，点图记看全录。",
+  land:central.poly.map(q=>[tx(q[0]),ty(q[1])]),
+  areas,points,routes,tele};
+}
+
+/* ============================================================
+   绘制基础
+============================================================ */
+function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+function textLabel(str,x,y,opt={}){
+ const fs=opt.fs||12,col=opt.col||"#2a3340";
+ ctx.font=`${opt.w||"500"} ${fs}px "Noto Serif SC","Songti SC",serif`;ctx.textAlign=opt.align||"center";ctx.textBaseline="middle";
+ ctx.lineWidth=opt.lw!=null?opt.lw:3.2;ctx.lineJoin="round";ctx.strokeStyle=theme==="night"?"rgba(6,12,22,.92)":"rgba(250,246,234,.94)";
+ if(ctx.lineWidth>0)ctx.strokeText(str,x,y);ctx.fillStyle=col;ctx.fillText(str,x,y);
+}
+function star(cx,cy,r,n=5){ctx.beginPath();for(let i=0;i<n*2;i++){const rad=i%2?r*0.46:r,a=-Math.PI/2+i*Math.PI/n;
+ ctx[i?"lineTo":"moveTo"](cx+rad*Math.cos(a),cy+rad*Math.sin(a));}ctx.closePath();}
+function poly(cx,cy,r,sides,rot=-Math.PI/2){ctx.beginPath();for(let i=0;i<sides;i++){const a=rot+i*2*Math.PI/sides;
+ ctx[i?"lineTo":"moveTo"](cx+r*Math.cos(a),cy+r*Math.sin(a));}ctx.closePath();}
+function nightCol(hex){const m={"#8a6633":"#c8a468","#a08c5e":"#c9bb8e","#4f7d49":"#76b06c","#3f7191":"#5fa0c8","#2f86a6":"#46b0d4",
+ "#8a6fb0":"#b79ce0","#3f8a8b":"#5cc0c2","#7d63b3":"#a98fe0","#5f9a6c":"#86c794","#b5651d":"#e0924a","#8f7440":"#c6a868",
+ "#3f7fa6":"#6fb6de","#4a9a8e":"#74c8ba","#b08a4a":"#d8b878","#5b93b8":"#86b8dc"};return m[hex]||hex;}
+function fillFor(shape,col){if(shape==="small"||shape==="dot")return col;if(theme==="night")return col+"cc";
+ return(shape==="ruin"||shape==="secret"||shape==="case"||shape==="dong")?"rgba(250,246,234,.82)":col+"ee";}
+function drawMarker(p,isHover,isSel){
+ const def=CATDEF[p.c],R=def.r/cam.z,x=p.x,y=p.y;let col=def.color;if(theme==="night")col=nightCol(col);
+ ctx.save();
+ if(isSel||isHover){ctx.beginPath();ctx.arc(x,y,R*(isSel?2:1.7),0,7);ctx.fillStyle=isSel?"rgba(216,178,94,.28)":"rgba(216,178,94,.16)";ctx.fill();}
+ const pulse=(p.c==="holy"||p.c==="case"||p.c==="ruin")&&!reduced;
+ if(pulse){const k=1+0.28*Math.sin(T/380+p.x);ctx.beginPath();ctx.arc(x,y,R*1.5*k,0,7);ctx.strokeStyle=col+"66";ctx.lineWidth=1.4/cam.z;ctx.stroke();}
+ ctx.lineWidth=1.6/cam.z;ctx.strokeStyle=col;ctx.fillStyle=fillFor(def.shape,col);const sh=def.shape;
+ if(sh==="dot"||sh==="small"||sh==="dashdot"){ctx.beginPath();ctx.arc(x,y,R,0,7);ctx.fill();if(sh!=="small")ctx.stroke();
+  if(sh==="dashdot"){ctx.setLineDash([3/cam.z,3/cam.z]);ctx.beginPath();ctx.arc(x,y,R*1.45,0,7);ctx.stroke();ctx.setLineDash([]);}}
+ else if(sh==="seal"){rr(x-R,y-R,R*2,R*2,2/cam.z);ctx.fill();ctx.stroke();ctx.beginPath();ctx.arc(x,y,R*0.42,0,7);ctx.fillStyle="#fff7e6";ctx.fill();}
+ else if(sh==="diamond"){ctx.beginPath();ctx.moveTo(x,y-R);ctx.lineTo(x+R,y);ctx.lineTo(x,y+R);ctx.lineTo(x-R,y);ctx.closePath();ctx.fill();ctx.stroke();}
+ else if(sh==="star"){star(x,y,R);ctx.fill();ctx.stroke();}
+ else if(sh==="tri"){ctx.beginPath();ctx.moveTo(x,y-R);ctx.lineTo(x+R*0.92,y+R*0.72);ctx.lineTo(x-R*0.92,y+R*0.72);ctx.closePath();ctx.fill();ctx.stroke();}
+ else if(sh==="tri2"){ctx.beginPath();ctx.moveTo(x,y+R);ctx.lineTo(x+R*0.92,y-R*0.72);ctx.lineTo(x-R*0.92,y-R*0.72);ctx.closePath();ctx.fill();ctx.stroke();}
+ else if(sh==="hex"){poly(x,y,R,6);ctx.fill();ctx.stroke();}
+ else if(sh==="rsq"){rr(x-R*0.86,y-R*0.86,R*1.72,R*1.72,2/cam.z);ctx.fill();ctx.stroke();}
+ else if(sh==="dong"){ctx.beginPath();ctx.arc(x,y,R,0,7);ctx.fill();ctx.stroke();ctx.beginPath();ctx.arc(x,y,R*0.45,0,7);ctx.strokeStyle="#fff";ctx.lineWidth=1.2/cam.z;ctx.stroke();}
+ else if(sh==="plus"){ctx.beginPath();ctx.arc(x,y,R*0.7,0,7);ctx.fill();ctx.stroke();}
+ else if(sh==="tag"){ctx.save();ctx.translate(x,y);ctx.rotate(Math.PI/4);rr(-R*0.7,-R*0.7,R*1.4,R*1.4,1.5/cam.z);ctx.fill();ctx.stroke();ctx.restore();}
+ else if(sh==="ruin"){ctx.beginPath();ctx.arc(x,y,R,0,7);ctx.stroke();ctx.beginPath();ctx.moveTo(x-R*0.5,y-R*0.5);ctx.lineTo(x+R*0.5,y+R*0.5);ctx.moveTo(x+R*0.5,y-R*0.5);ctx.lineTo(x-R*0.5,y+R*0.5);ctx.lineWidth=2/cam.z;ctx.stroke();}
+ else if(sh==="secret"){ctx.setLineDash([3/cam.z,2.5/cam.z]);ctx.beginPath();ctx.moveTo(x,y-R);ctx.lineTo(x+R,y);ctx.lineTo(x,y+R);ctx.lineTo(x-R,y);ctx.closePath();ctx.fill();ctx.stroke();ctx.setLineDash([]);}
+ else if(sh==="case"){ctx.beginPath();ctx.arc(x,y,R,0,7);ctx.stroke();ctx.fillStyle=col;ctx.font=`700 ${R*1.35}px sans-serif`;ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("?",x,y+0.5/cam.z);}
+ if(TOGGLE.visited&&visited.has(p.n)){ctx.beginPath();ctx.arc(x,y,R*1.75,0,7);ctx.strokeStyle="#d8b25e";ctx.lineWidth=1.6/cam.z;ctx.stroke();}
+ ctx.restore();
+}
+
+/* ============================================================
+   主渲染循环
+============================================================ */
+let clusters=[];
+function frame(){
+ T=reduced?0:performance.now();
+ // 惯性滑行
+ if(inertia.active&&!pointers.size){
+  camTarget.x-=inertia.vx;camTarget.y-=inertia.vy;inertia.vx*=0.93;inertia.vy*=0.93;
+  if(Math.hypot(inertia.vx,inertia.vy)<0.06)inertia.active=false;clampCam();
+ }
+ const ez=0.18;
+ cam.x+=(camTarget.x-cam.x)*ez;cam.y+=(camTarget.y-cam.y)*ez;cam.z+=(camTarget.z-cam.z)*ez;
+ ctx.clearRect(0,0,VPW,VPH);
+ drawOceanBg();
+ ctx.save();ctx.translate(VPW/2,VPH/2);ctx.scale(cam.z,cam.z);ctx.translate(-cam.x,-cam.y);
+ if(mode==="world")drawWorld();else drawSub();
+ drawFavs();
+ ctx.restore();
+ if(!zen){drawScaleBar();drawMinimap();}
+ drawMeasure();updateHUD();
+ requestAnimationFrame(frame);
+}
+function drawOceanBg(){
+ const g=ctx.createRadialGradient(VPW/2,VPH*0.42,40,VPW/2,VPH*0.5,Math.max(VPW,VPH));
+ if(theme==="night"){g.addColorStop(0,"#0c1a30");g.addColorStop(1,"#060c18");}
+ else{g.addColorStop(0,"#8fb4c2");g.addColorStop(1,"#6f9aae");}
+ ctx.fillStyle=g;ctx.fillRect(0,0,VPW,VPH);
+}
+function drawWorld(){
+ if(terrainCanvas)ctx.drawImage(terrainCanvas,0,0,WORLD.w,WORLD.h);
+ if(theme==="night"){ctx.fillStyle="rgba(8,14,28,.6)";ctx.fillRect(0,0,WORLD.w,WORLD.h);}
+ if(TOGGLE.grid)drawGrid();
+ drawRegions();if(TOGGLE.prov!==false)drawProvinces();drawRidgeMini();if(TOGGLE.ring)drawRings();
+ drawSeaZones();
+ if(TOGGLE.routes)drawRoutes();if(TOGGLE.tele)drawTele();if(TOGGLE.vein)drawLingmai();drawSeas();drawAllPlaces();
+}
+function drawGrid(){ctx.strokeStyle=theme==="night"?"rgba(150,180,220,.12)":"rgba(60,80,90,.10)";ctx.lineWidth=1/cam.z;
+ for(let x=0;x<=1600;x+=200){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,1000);ctx.stroke();}
+ for(let y=0;y<=1000;y+=200){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(1600,y);ctx.stroke();}
+ ctx.fillStyle=theme==="night"?"rgba(170,195,230,.4)":"rgba(50,70,80,.4)";ctx.font=`${11/cam.z}px sans-serif`;ctx.textAlign="left";ctx.textBaseline="top";
+ for(let x=200;x<1600;x+=200)ctx.fillText(x,x+3/cam.z,3/cam.z);
+ for(let y=200;y<1000;y+=200)ctx.fillText(y,3/cam.z,y+3/cam.z);
+}
+function drawRegions(){
+ REGIONS.forEach(r=>{
+  const active=selAreaType==="region"&&selArea===r;
+  ctx.beginPath();r.poly.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();
+  if(active){ctx.fillStyle=theme==="night"?"rgba(216,178,94,.14)":"rgba(154,115,41,.12)";ctx.fill();}
+  ctx.strokeStyle=active?"#c03f36":(theme==="night"?"rgba(216,178,94,.5)":"rgba(122,92,32,.42)");
+  ctx.lineWidth=(active?3.4:2.2)/cam.z;ctx.setLineDash([7/cam.z,5/cam.z]);ctx.stroke();ctx.setLineDash([]);
+  if(cam.z<0.95){const[lx,ly]=r.label;textLabel(r.n,lx,ly,{fs:30,w:"700",col:theme==="night"?"rgba(220,230,245,.34)":"rgba(60,50,30,.30)",lw:0});}
+  // 「可入详图」提示徽标（点区域即弹进入菜单）
+  const showHint=(r.id==="central")?(cam.z>=0.42&&cam.z<1.1):(cam.z>=0.42&&cam.z<1.7);
+  if(showHint){const[lx,ly]=r.label;const fs=11/cam.z;ctx.font=`600 ${fs}px "Noto Sans SC",sans-serif`;const tw=ctx.measureText("⬈ 详图").width;
+   const px=lx-tw/2-7/cam.z,py=ly+14/cam.z,h=fs+10/cam.z,w=tw+14/cam.z;
+   rr(px,py,w,h,6/cam.z);ctx.fillStyle=theme==="night"?"rgba(217,181,102,.22)":"rgba(154,115,41,.16)";ctx.fill();
+   ctx.strokeStyle=theme==="night"?"rgba(217,181,102,.6)":"rgba(122,92,32,.5)";ctx.lineWidth=1/cam.z;ctx.stroke();
+   textLabel("⬈ 详图",lx,py+h/2,{fs,w:"600",col:theme==="night"?"#e6cf95":"#7a5c24",lw:2.4/cam.z});}
+ });
+}
+/* 主图上直接画出南荒·九岭一谷缩略（无需搜索即可见），点南荒即进入详图 */
+function drawRidgeMini(){
+ const nan=SUBMAPS.nan;if(!nan)return;
+ const x0=612,y0=730,ww=374,wh=234;
+ const mx=lx=>x0+lx/1000*ww,my=ly=>y0+ly/1000*wh;
+ ctx.save();ctx.globalAlpha=cam.z>=0.9?0.92:0.55;
+ nan.areas.forEach(a=>{ctx.beginPath();a.poly.forEach((p,i)=>i?ctx.lineTo(mx(p[0]),my(p[1])):ctx.moveTo(mx(p[0]),my(p[1])));ctx.closePath();
+  ctx.fillStyle=theme==="night"?"rgba(70,110,86,.4)":"rgba(96,140,92,.4)";ctx.fill();
+  ctx.strokeStyle=theme==="night"?"rgba(200,220,190,.5)":"rgba(60,80,50,.55)";ctx.lineWidth=1/cam.z;ctx.stroke();
+  if(cam.z>=1.15)textLabel(a.n.split(" ")[0],mx(a.cx),my(a.cy),{fs:9/cam.z,w:"600",col:theme==="night"?"#dce6d6":"#28331f",lw:2.4/cam.z});});
+ ctx.globalAlpha=1;
+ if(cam.z<1.15)textLabel("九岭一谷 · 点南荒进入详图",x0+ww/2,y0+wh/2,{fs:13/cam.z,w:"700",col:theme==="night"?"#e6ecf6":"#33402a",lw:3/cam.z});
+ ctx.restore();
+}
+function polyArea(poly){let a=0;for(let i=0;i<poly.length;i++){const[xi,yi]=poly[i],[xj,yj]=poly[(i+1)%poly.length];a+=xi*yj-xj*yi;}return Math.abs(a)/2;}
+function drawProvinces(){
+ PROV.forEach(pr=>{
+  const active=selAreaType==="prov"&&selArea===pr;
+  ctx.beginPath();pr.poly.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();
+  ctx.fillStyle=active?(theme==="night"?"rgba(216,178,94,.16)":"rgba(154,115,41,.14)"):(theme==="night"?"rgba(120,150,200,.05)":"rgba(255,252,240,.10)");ctx.fill();
+  ctx.strokeStyle=active?"#c03f36":(theme==="night"?"rgba(190,170,110,.5)":"rgba(110,86,40,.5)");ctx.lineWidth=(active?2.8:1.4)/cam.z;ctx.stroke();
+  const screenA=polyArea(pr.poly)*cam.z*cam.z;
+  if(cam.z>=0.5&&screenA>2200)textLabel(pr.n,pr.cx,pr.cy,{fs:24,w:"700",col:theme==="night"?"rgba(226,232,245,.42)":"rgba(70,54,28,.40)",lw:3.4/cam.z});
+ });
+}
+function drawRings(){
+ const rings=[[20,20,1560,960,"rgba(168,72,60,.05)","rgba(168,72,60,.7)","外圈 · 八荒禁地 · 化躯→混元",18],
+  [58,118,1484,812,"rgba(192,138,62,.06)","rgba(192,138,62,.6)","中圈 · 四域四海 · 锻骨→造髓",16],
+  [430,276,750,444,"rgba(91,140,90,.10)","rgba(91,140,90,.8)","内圈 · 中洲九州 · 启源→通脉",15]];
+ rings.forEach(([x,y,w,h,f,s,t,fs])=>{ctx.fillStyle=f;ctx.fillRect(x,y,w,h);ctx.strokeStyle=s;ctx.lineWidth=2.4/cam.z;ctx.setLineDash([10/cam.z,7/cam.z]);ctx.strokeRect(x,y,w,h);ctx.setLineDash([]);
+  textLabel(t,x+14,y+22,{fs:fs,align:"left",w:"700",col:s,lw:3/cam.z});});
+}
+function drawSeas(){SEAS.forEach(s=>{ctx.save();ctx.globalAlpha=.5;textLabel(s.n,s.x,s.y,{fs:34,w:"700",col:theme==="night"?"rgba(150,190,225,.4)":"rgba(40,80,105,.5)",lw:0});ctx.restore();});}
+function pathOf(pts){ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));}
+function drawRoutes(){
+ ROUTES.forEach(rt=>{const[col,w]=ROUTE_STYLE[rt.kind];pathOf(rt.pts);ctx.lineJoin="round";ctx.lineCap="round";
+  ctx.strokeStyle=theme==="night"?nightCol(col):col;ctx.lineWidth=w/cam.z;
+  if(rt.kind==="road"||rt.kind==="sea")ctx.setLineDash([9/cam.z,7/cam.z]);else ctx.setLineDash([]);
+  ctx.globalAlpha=.85;ctx.stroke();ctx.globalAlpha=1;ctx.setLineDash([]);
+  if(TOGGLE.flow&&!reduced)flowDots(rt.pts,col,rt.kind==="sea"?6:4);
+  if(cam.z>=1.1){const last=rt.pts[Math.floor(rt.pts.length/2)];textLabel(rt.n,last[0],last[1]-8/cam.z,{fs:11,col:theme==="night"?"#bcd2e6":"#33586e",lw:3/cam.z});}
+ });
+}
+function flowDots(pts,col,n){
+ const seg=[];let total=0;for(let i=1;i<pts.length;i++){const l=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);seg.push(l);total+=l;}
+ for(let k=0;k<n;k++){let dist=(T*0.012+total*(k+0.5)/n)%total;let acc=0,idx=0;
+  for(;idx<seg.length;idx++){if(acc+seg[idx]>=dist)break;acc+=seg[idx];}
+  const t=(dist-acc)/(seg[idx]||1),a=pts[idx],b=pts[idx+1]||pts[idx];
+  const x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t;
+  ctx.beginPath();ctx.arc(x,y,2.4/cam.z,0,7);ctx.fillStyle=theme==="night"?"#e8d9a8":col;ctx.fill();}
+}
+function drawTele(){
+ ctx.strokeStyle="rgba(200,160,70,.55)";ctx.lineWidth=1.3/cam.z;ctx.setLineDash([5/cam.z,5/cam.z]);
+ TELE_NODES.forEach(nd=>{ctx.beginPath();ctx.moveTo(TELE_HUB[0],TELE_HUB[1]);ctx.lineTo(nd[1],nd[2]);ctx.stroke();});
+ ctx.setLineDash([]);
+ if(TOGGLE.flow&&!reduced)TELE_NODES.forEach((nd,i)=>{const t=((T*0.00018+i*0.12)%1);
+  const x=TELE_HUB[0]+(nd[1]-TELE_HUB[0])*t,y=TELE_HUB[1]+(nd[2]-TELE_HUB[1])*t;
+  ctx.beginPath();ctx.arc(x,y,2.6/cam.z,0,7);ctx.fillStyle="#e6c878";ctx.fill();});
+}
+function currentPoints(){return mode==="world"?PLACES:(CUR?CUR.points:[]);}
+function visiblePlaces(){return currentPoints().filter(p=>{const d=CATDEF[p.c];return d&&LAYERS[d.layer];});}
+function labelMinZ(p){const pr=CATDEF[p.c].pr;return[0,0.62,1.0,1.55][pr]??1;}
+function drawAllPlaces(){
+ const list=visiblePlaces();clusters=[];const screen=list.map(p=>{const[sx,sy]=w2s(p.x,p.y);return{p,sx,sy};});
+ const aggro=cam.z<1.0;const used=new Set();
+ screen.forEach(o=>{if(used.has(o))return;
+  if(!aggro||CATDEF[o.p.c].pr<=0){clusters.push({items:[o.p],x:o.p.x,y:o.p.y});used.add(o);return;}
+  const grp=[o];used.add(o);
+  screen.forEach(q=>{if(used.has(q)||CATDEF[q.p.c].pr<=0)return;if(Math.hypot(q.sx-o.sx,q.sy-o.sy)<36){grp.push(q);used.add(q);}});
+  if(grp.length===1)clusters.push({items:[o.p],x:o.p.x,y:o.p.y});
+  else{let ax=0,ay=0;grp.forEach(g=>{ax+=g.p.x;ay+=g.p.y;});clusters.push({items:grp.map(g=>g.p),x:ax/grp.length,y:ay/grp.length});}
+ });
+ // 聚合圆先画
+ clusters.forEach(cl=>{if(cl.items.length>1){const R=11/cam.z;ctx.beginPath();ctx.arc(cl.x,cl.y,R,0,7);
+  ctx.fillStyle=theme==="night"?"rgba(30,46,74,.92)":"rgba(250,246,234,.94)";ctx.fill();
+  ctx.strokeStyle="#b08a3e";ctx.lineWidth=1.6/cam.z;ctx.stroke();
+  ctx.fillStyle=theme==="night"?"#e6d6a8":"#7a5c24";ctx.font=`700 ${11/cam.z}px sans-serif`;ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(cl.items.length,cl.x,cl.y+0.5/cam.z);}});
+ // 单点：图记全画；标注做屏幕级防重叠（高优先级先占位）
+ const singles=clusters.filter(c=>c.items.length===1).map(c=>c.items[0]);
+ singles.forEach(p=>drawMarker(p,hover===p,selPlace===p));
+ const boxes=[];
+ const labelCandidates=singles.filter(p=>cam.z>=labelMinZ(p)).sort((a,b)=>CATDEF[a.c].pr-CATDEF[b.c].pr);
+ labelCandidates.forEach(p=>{
+  const fsS=CATDEF[p.c].pr===0?14:CATDEF[p.c].pr===1?12:10.5;
+  const[sx,sy]=w2s(p.x,p.y);const off=CATDEF[p.c].r+6;
+  let lyS=sy-off;if(CATDEF[p.c].shape==="seal")lyS=sy+off*1.7;
+  const wpx=p.n.length*fsS+8,hpx=fsS+6,x0=sx-wpx/2,y0=lyS-hpx/2;
+  if(x0<0||y0<0||x0+wpx>VPW||y0+hpx>VPH)return;
+  if(boxes.some(b=>!(x0>b.x+b.w+4||x0+wpx<b.x-4||y0>b.y+b.h+3||y0+hpx<b.y-3)))return;
+  boxes.push({x:x0,y:y0,w:wpx,h:hpx});
+  const offW=CATDEF[p.c].r/cam.z+5/cam.z;let lx=p.x,ly=p.y-offW;
+  if(CATDEF[p.c].shape==="seal")ly=p.y+offW*1.7;
+  textLabel(p.n,lx,ly,{fs:fsS/cam.z,w:CATDEF[p.c].pr===0?"700":"500",
+   col:selPlace===p?"#b04a3a":(theme==="night"?"#e6ecf6":"#2a3340")});
+ });
+}
+function drawSub(){
+ const sub=CUR;if(!sub)return;
+ // 1) 先铺四海（陆块之外即海洋），与全境海色一致
+ drawSubOcean(sub);
+ const land=sub.land||SUB_LAND[sub.key];
+ const base=TERRAIN_CACHE[sub.key];
+ // 2) 按与主图呼应的「陆块轮廓」裁剪地形，放大后仍是同一片大地的形状
+ ctx.save();
+ if(land){ctx.beginPath();land.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.clip();}
+ if(base)ctx.drawImage(base,0,0,sub.w,sub.h);else drawSubFlat(sub);
+ if(theme==="night"){ctx.fillStyle="rgba(8,14,28,.55)";ctx.fillRect(0,0,sub.w,sub.h);}
+ ctx.restore();
+ // 3) 金色海岸线（陆块轮廓）
+ if(land){ctx.save();ctx.beginPath();land.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();
+  ctx.strokeStyle=theme==="night"?"rgba(232,224,192,.72)":"rgba(252,246,226,.9)";ctx.lineWidth=3/cam.z;
+  ctx.shadowColor="rgba(0,0,0,.18)";ctx.shadowBlur=6/cam.z;ctx.stroke();ctx.restore();}
+ if(TOGGLE.grid)drawGridBounded(0,0,sub.w,sub.h,100);
+ drawSubAreas(sub);
+ drawSubRoutes(sub);
+ if(sub.tele&&TOGGLE.tele)drawSubTele(sub.tele);
+ if(TOGGLE.vein)drawSubLing(sub);
+ drawAllPlaces();
+ // 4) 与主图该区域同色的外框丝带
+ ctx.strokeStyle=REGION_RIBBON[sub.key]||(theme==="night"?"rgba(216,178,94,.5)":"rgba(122,92,32,.45)");
+ ctx.lineWidth=2.6/cam.z;ctx.strokeRect(0,0,sub.w,sub.h);
+}
+function drawGridBounded(x0,y0,x1,y1,step){ctx.strokeStyle=theme==="night"?"rgba(150,180,220,.12)":"rgba(60,80,90,.10)";ctx.lineWidth=1/cam.z;
+ for(let x=x0;x<=x1;x+=step){ctx.beginPath();ctx.moveTo(x,y0);ctx.lineTo(x,y1);ctx.stroke();}
+ for(let y=y0;y<=y1;y+=step){ctx.beginPath();ctx.moveTo(x0,y);ctx.lineTo(x1,y);ctx.stroke();}}
+function drawSubAreas(sub){
+ sub.areas.forEach(a=>{
+  const active=selAreaType==="area"&&selArea===a;
+  ctx.beginPath();a.poly.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();
+  ctx.fillStyle=active?(theme==="night"?"rgba(216,178,94,.18)":"rgba(154,115,41,.16)"):(theme==="night"?"rgba(120,150,200,.05)":"rgba(255,252,240,.10)");ctx.fill();
+  ctx.strokeStyle=active?"#c03f36":(theme==="night"?"rgba(200,180,120,.55)":"rgba(70,54,28,.55)");
+  ctx.lineWidth=(active?3:1.5)/cam.z;ctx.stroke();
+  // 名称置顶（避开内部图记）；副线（山主/一句话）放大后显示，做屏幕级防重叠
+  const topY=Math.min.apply(null,a.poly.map(p=>p[1]))+15/cam.z;
+  textLabel(a.n,a.cx,topY,{fs:(a.n.length>9?13.5:15)/cam.z,w:"700",
+   col:theme==="night"?"#e6ecf6":"#28331f"});
+  if(cam.z>=1.05){
+   const sub2=a.master||a.line||"";if(sub2)textLabel(sub2,a.cx,topY+19/cam.z,{fs:10.5/cam.z,col:theme==="night"?"#e0b8a8":"#7a3b2e"});
+   if(a.beast&&cam.z>=1.5)textLabel(a.beast,a.cx,topY+34/cam.z,{fs:9.5/cam.z,col:theme==="night"?"#aebcd4":"#46525f"});
+  }
+ });
+}
+function drawSubRoutes(sub){
+ (sub.routes||[]).forEach(rt=>{const[col,w]=ROUTE_STYLE[rt.kind]||ROUTE_STYLE.road;pathOf(rt.pts);ctx.lineJoin="round";ctx.lineCap="round";
+  ctx.strokeStyle=theme==="night"?nightCol(col):col;ctx.lineWidth=w/cam.z;
+  ctx.setLineDash(rt.kind==="road"?[9/cam.z,7/cam.z]:[]);ctx.globalAlpha=.85;ctx.stroke();ctx.globalAlpha=1;ctx.setLineDash([]);
+  if(TOGGLE.flow&&!reduced)flowDots(rt.pts,col,4);
+  if(cam.z>=1.0){const mid=rt.pts[Math.floor(rt.pts.length/2)];textLabel(rt.n,mid[0],mid[1]-8/cam.z,{fs:10.5/cam.z,col:theme==="night"?"#bcd2e6":"#33586e"});}
+ });
+}
+function drawSubTele(tele){
+ ctx.strokeStyle="rgba(200,160,70,.55)";ctx.lineWidth=1.3/cam.z;ctx.setLineDash([5/cam.z,5/cam.z]);
+ tele.nodes.forEach(nd=>{ctx.beginPath();ctx.moveTo(tele.hub[0],tele.hub[1]);ctx.lineTo(nd[1],nd[2]);ctx.stroke();});
+ ctx.setLineDash([]);
+}
+function drawScaleBar(){
+ const pxPerLi=cam.z/WORLD.liX;const cand=[100,300,500,1000,3000,5000,10000,30000];
+ let li=cand.find(v=>v*pxPerLi>=60)||30000;const w=li*pxPerLi,x=VPW-150,y=VPH-40;
+ ctx.strokeStyle=theme==="night"?"#cdd8ea":"#2a3340";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+w,y);ctx.moveTo(x,y-4);ctx.lineTo(x,y+4);ctx.moveTo(x+w,y-4);ctx.lineTo(x+w,y+4);ctx.stroke();
+ ctx.fillStyle=theme==="night"?"#cdd8ea":"#2a3340";ctx.font="11px sans-serif";ctx.textAlign="center";ctx.fillText(li>=10000?(li/10000)+" 万里":li>=1000?(li/1000)+" 千里":li+" 里",x+w/2,y-8);
+}
+const mini=$("minimap"),mctx=mini.getContext("2d");
+function drawMinimap(){const W=mini.width,H=mini.height;
+ mctx.clearRect(0,0,W,H);
+ if(mode==="sub"&&CUR){const sub=CUR,kx=W/sub.w,ky=H/sub.h;
+  mctx.fillStyle=theme==="night"?"#0e1a30":"#cfe0e6";mctx.fillRect(0,0,W,H);
+  sub.areas.forEach(a=>{mctx.beginPath();a.poly.forEach((p,i)=>i?mctx.lineTo(p[0]*kx,p[1]*ky):mctx.moveTo(p[0]*kx,p[1]*ky));mctx.closePath();
+   mctx.fillStyle={0:"#bcc88e",1:"#d6e0e8",2:"#dcc48c",3:"#a6c494",4:"#8cb27e",9:"#9fc0d0"}[a.biome]||"#bcc88e";mctx.fill();mctx.strokeStyle="#8a7a52";mctx.lineWidth=.6;mctx.stroke();});
+  sub.points.filter(p=>{const d=CATDEF[p.c];return d&&d.pr<=1&&LAYERS[d.layer];}).forEach(p=>{mctx.beginPath();mctx.arc(p.x*kx,p.y*ky,1.1,0,7);mctx.fillStyle=CATDEF[p.c].color;mctx.fill();});
+ }else{
+  const kx=W/1600,ky=H/1000;
+  mctx.fillStyle=theme==="night"?"#0e1a30":"#cfe0e6";mctx.fillRect(0,0,W,H);
+  REGIONS.forEach(r=>{mctx.beginPath();r.poly.forEach((p,i)=>i?mctx.lineTo(p[0]*kx,p[1]*ky):mctx.moveTo(p[0]*kx,p[1]*ky));mctx.closePath();
+  mctx.fillStyle={0:"#bcc88e",1:"#d6e0e8",2:"#dcc48c",3:"#a6c494",4:"#8cb27e"}[r.biome];mctx.fill();mctx.strokeStyle="#8a7a52";mctx.lineWidth=.6;mctx.stroke();});
+  PLACES.filter(p=>CATDEF[p.c].pr<=1&&LAYERS[CATDEF[p.c].layer]).forEach(p=>{mctx.beginPath();mctx.arc(p.x*kx,p.y*ky,p.c==="cap"||p.c==="holy"?1.8:1,0,7);mctx.fillStyle=CATDEF[p.c].color;mctx.fill();});
+ }
+ const[vx,vy]=s2w(0,0),[vx2,vy2]=s2w(VPW,VPH);const bw=mode==="sub"&&CUR?CUR.w:1600,bh=mode==="sub"&&CUR?CUR.h:1000;
+ const kxx=W/bw,kyy=H/bh;
+ mctx.strokeStyle="#c03f36";mctx.lineWidth=1.2;mctx.strokeRect(vx*kxx,vy*kyy,(vx2-vx)*kxx,(vy2-vy)*kyy);
+}
+function hitTest(sx,sy){
+ const[wx,wy]=s2w(sx,sy);
+ if(mode==="sub"&&CUR){
+  // 优先点图记（容差随缩放）
+  let bp=null,bd=1e9;CUR.points.forEach(pt=>{const dd=CATDEF[pt.c];if(!dd)return;const d=Math.hypot(wx-pt.x,wy-pt.y),tol=(dd.r+6)/cam.z;if(d<tol&&d<bd){bd=d;bp=pt;}});
+  if(bp)return{type:"subpt",data:bp};
+  for(const a of CUR.areas){if(pointIn(a.poly,wx,wy))return{type:"area",data:a};}
+  return null;}
+ let best=null,bd=18;
+ clusters.forEach(cl=>{if(cl.items.length>1){const[px,py]=w2s(cl.x,cl.y);const d=Math.hypot(px-sx,py-sy);if(d<22&&d<bd){bd=d;best={type:"cluster",data:cl};}}
+  else{const p=cl.items[0];const[px,py]=w2s(p.x,p.y);const d=Math.hypot(px-sx,py-sy);const tol=(CATDEF[p.c].r+6);if(d<tol&&d<bd){bd=d;best={type:"place",data:p};}}});
+ if(best)return best;
+ for(const pr of PROV){if(pointIn(pr.poly,wx,wy))return{type:"prov",data:pr};}
+ for(const r of REGIONS){if(pointIn(r.poly,wx,wy))return{type:"region",data:r};}
+ for(const z of SEA_ZONES){if(pointIn(z.poly,wx,wy))return{type:"sea",data:z};}
+ return null;
+}
+requestAnimationFrame(frame);
+/* ============================================================
+   交互：指针 / 手势（严格区分 点按 与 拖拽/惯性，根治误弹）
+============================================================ */
+const FINE=matchMedia("(pointer:fine)").matches;
+const pointers=new Map();let dragInfo=null,pinchD=0,pinchMid=null;
+stage.addEventListener("pointerdown",e=>{
+ stage.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ inertia.active=false;
+ if(pointers.size===2){const a=[...pointers.values()];pinchD=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);
+  pinchMid={x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2};dragInfo=null;return;}
+ dragInfo={downX:e.clientX,downY:e.clientY,lastX:e.clientX,lastY:e.clientY,lastT:performance.now(),
+  moved:0,t:performance.now(),vx:0,vy:0};
+ stage.classList.add("grab");
+});
+stage.addEventListener("pointermove",e=>{
+ if(pointers.has(e.pointerId))pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(pointers.size===2){const a=[...pointers.values()],d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y),
+  mid={x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2};
+  if(pinchD){zoomAt(mid.x,mid.y,d/pinchD);
+   camTarget.x-=(mid.x-pinchMid.x)/cam.z;camTarget.y-=(mid.y-pinchMid.y)/cam.z;clampCam();cam.x=camTarget.x;cam.y=camTarget.y;}
+  pinchD=d;pinchMid=mid;return;}
+ if(!dragInfo){if(FINE)hoverAt(e.clientX,e.clientY);return;}
+ const dx=e.clientX-dragInfo.lastX,dy=e.clientY-dragInfo.lastY,now=performance.now(),dt=Math.max(1,now-dragInfo.lastT);
+ dragInfo.moved+=Math.abs(dx)+Math.abs(dy);
+ const wx=dx/cam.z,wy=dy/cam.z;
+ camTarget.x-=wx;camTarget.y-=wy;clampCam();cam.x=camTarget.x;cam.y=camTarget.y;
+ const tvx=-wx*(16/dt),tvy=-wy*(16/dt);
+ dragInfo.vx=dragInfo.vx*0.55+tvx*0.45;dragInfo.vy=dragInfo.vy*0.55+tvy*0.45;
+ dragInfo.lastX=e.clientX;dragInfo.lastY=e.clientY;dragInfo.lastT=now;
+});
+function endPointer(e){
+ const wasSingle=pointers.size===1;const info=dragInfo;pointers.delete(e.pointerId);
+ if(pointers.size<2)pinchD=0;
+ stage.classList.remove("grab");
+ if(wasSingle&&info){
+  const now=performance.now(),dur=now-info.t;
+  if(info.moved<=10&&dur<500&&now>suppressTapUntil){handleTap(e.clientX,e.clientY);}
+  else if(info.moved>28){inertia.vx=info.vx;inertia.vy=info.vy;inertia.active=true;suppressTapUntil=now+140;}
+  else suppressTapUntil=now+90;
+ }
+ dragInfo=null;
+ if(pointers.size===0){if(FINE)hoverAt(e.clientX,e.clientY);}
+}
+stage.addEventListener("pointerup",endPointer);
+stage.addEventListener("pointercancel",()=>{pointers.clear();dragInfo=null;inertia.active=false;stage.classList.remove("grab");});
+stage.addEventListener("pointerleave",()=>{hover=null;tip.classList.remove("show");});
+stage.addEventListener("wheel",e=>{e.preventDefault();inertia.active=false;
+ const f=Math.exp(-e.deltaY*0.0014);zoomAt(e.clientX,e.clientY,f);},{passive:false});
+stage.addEventListener("dblclick",e=>{if(measuring){measurePts=[];toast("测距已结束");return;}zoomAt(e.clientX,e.clientY,1.6);});
+
+/* ---------- 点按分发：图记直接开卷轴；大片陆域只做轻选中（不强制弹窗） ---------- */
+function handleTap(sx,sy){
+ if(measuring){const[wx,wy]=s2w(sx,sy);measurePts.push([wx,wy]);return;}
+ const hit=hitTest(sx,sy);hideClusterPop();
+ if(!hit){clearArea();return;}
+ if(hit.type==="cluster"){onClusterTap(hit.data,sx,sy);return;}
+ if(hit.type==="place"){openRecord({kind:"place",data:hit.data});return;}
+ if(hit.type==="subpt"){openRecord({kind:"subpt",data:hit.data});return;}
+ if(hit.type==="prov"){selectArea(hit.data,"prov");return;}
+ if(hit.type==="region"){openEnterGate(hit.data);return;}
+ if(hit.type==="sea"){openSeaRecord(hit.data);return;}
+ if(hit.type==="area"){selectArea(hit.data,"area");return;}
+}
+function onClusterTap(cl,sx,sy){
+ if(cam.z<2.0){flyTo(cl.x,cl.y,clamp(cam.z*1.85,0.16,8));toast(`聚合 ${cl.items.length} 处，已放大展开`);}
+ else showClusterPop(cl,sx,sy);
+}
+
+/* ---------- 悬浮提示（仅鼠标） ---------- */
+const tip=$("tooltip");
+function hoverAt(sx,sy){
+ if(modalOpen()){tip.classList.remove("show");return;}
+ const hit=hitTest(sx,sy);
+ if(!hit){hover=null;tip.classList.remove("show");stage.classList.remove("hot");return;}
+ stage.classList.add("hot");let h="";
+ if(hit.type==="place"){hover=hit.data;h=`<b>${hit.data.n}</b><small>${CATDEF[hit.data.c].n} · ${hit.data.reg||""}</small>`;}
+ else if(hit.type==="cluster"){hover=null;h=`<b>${hit.data.items.length} 处图记</b><small>点按放大 / 展开列表</small>`;}
+ else if(hit.type==="prov"){hover=null;h=`<b>${hit.data.n}州</b><small>${hit.data.line}</small>`;}
+ else if(hit.type==="region"){hover=null;h=`<b>${hit.data.n}</b><small>${hit.data.line} · 点按可进入详图</small>`;}
+ else if(hit.type==="area"){hover=null;h=`<b>${hit.data.n}</b><small>${hit.data.master||hit.data.line||""}</small>`;}
+ else if(hit.type==="subpt"){hover=null;h=`<b>${hit.data.n}</b><small>${CATDEF[hit.data.c].n} · ${hit.data.line||""}</small>`;}
+ else if(hit.type==="sea"){hover=null;h=`<b>${hit.data.n}</b><small>${hit.data.master||"四海"} · 点按看海疆全录</small>`;}
+ else{hover=null;tip.classList.remove("show");return;}
+ tip.innerHTML=h;tip.classList.add("show");
+ tip.style.left=Math.min(sx+14,VPW-tip.offsetWidth-12)+"px";tip.style.top=Math.min(sy+16,VPH-tip.offsetHeight-12)+"px";
+}
+
+/* ---------- 聚合点列表面板 ---------- */
+const cpop=document.createElement("div");cpop.className="suggest";
+cpop.style.position="fixed";cpop.style.zIndex=70;document.body.appendChild(cpop);
+function showClusterPop(cl,sx,sy){
+ cpop.innerHTML=`<div class="sgh">聚合图记 ${cl.items.length} 处</div>`+
+  cl.items.map(p=>`<button class="sg"><span class="tg">${CATDEF[p.c].n}</span><b>${p.n}</b><small>${p.reg||""}</small></button>`).join("");
+ cpop.classList.remove("hidden");cpop.style.display="block";
+ cpop.style.left=clamp(sx-120,8,VPW-260)+"px";cpop.style.top=clamp(sy,8,VPH-300)+"px";
+ [...cpop.querySelectorAll(".sg")].forEach((b,i)=>b.onclick=()=>{hideClusterPop();openRecord({kind:"place",data:cl.items[i]});});
+}
+function hideClusterPop(){cpop.classList.add("hidden");cpop.style.display="";}
+document.addEventListener("pointerdown",e=>{if(!e.target.closest("#stage")&&!e.target.closest(".suggest"))hideClusterPop();},true);
+
+/* ============================================================
+   轻量上下文条（选中陆域，不强制弹窗）
+============================================================ */
+const cb=$("contextbar");let cbRec=null,cbSubKey=null;
+const REGION_SUB={central:"central",bei:"bei",xi:"xi",dong:"dong",nan:"nan"};
+function selectArea(data,type){
+ selArea=data;selAreaType=type;selPlace=null;
+ let name,line,rec,subKey=null;
+ if(type==="prov"){name=data.n;line=data.line;rec={kind:"prov",data};subKey="central";}
+ else if(type==="region"){name=data.n;line=data.line;rec={kind:"region",data};subKey=REGION_SUB[data.id]||null;}
+ else{name=data.n;line=data.master||data.line||"";rec={kind:"area",data};subKey=mode==="sub"?subKey:null;}
+ cbRec=rec;cbSubKey=subKey;
+ $("cbName").textContent=name;$("cbLine").textContent=line||"";
+ const subBtn=$("cbSub");subBtn.style.display=subKey?"":"none";
+ subBtn.textContent=type==="prov"?"进入中洲详图 →":`进入${name}详图 →`;
+ cb.classList.add("show");
+}
+function clearArea(){selArea=null;selAreaType=null;selPlace=null;cb.classList.remove("show");cbRec=null;cbSubKey=null;}
+$("cbClose").onclick=clearArea;
+$("cbZoom").onclick=()=>{if(!cbRec)return;flyRec(cbRec,true);};
+$("cbOpen").onclick=()=>{if(cbRec)openRecord(cbRec);};
+$("cbSub").onclick=()=>{if(cbSubKey){
+ // 若选中的是区域内的具体位置，进入后聚焦
+ let focus=null;if(cbRec&&(cbRec.kind==="prov")){const p=cbRec.data.poly;focus={x:(Math.min(...p.map(a=>a[0]))+Math.max(...p.map(a=>a[0])))/2,y:(Math.min(...p.map(a=>a[1]))+Math.max(...p.map(a=>a[1])))/2,z:1.6};}
+ enterSub(cbSubKey,focus);}};
+
+/* ============================================================
+   聚焦式详情卷轴（打开即压暗并隐去其它组件，五种方式关闭）
+============================================================ */
+const detail=$("detail"),dtBody=$("dtBody");
+let dStack=[],dSeq=[],dIdx=0;
+function modalOpen(){return detail.classList.contains("show");}
+function el(h){const d=document.createElement("div");d.innerHTML=h.trim();return d.firstElementChild;}
+function tagHTML(arr){return arr.filter(Boolean).map((t,i)=>`<span class="tag ${i===0?"hot":""}">${t}</span>`).join("");}
+function kvTable(kv){if(!kv||!kv.length)return"";
+ return`<div class="kv">${kv.filter(r=>r[1]).map(r=>`<div class="r"><span class="k">${r[0]}</span><span class="v">${r[1]}</span></div>`).join("")}</div>`;}
+function recKey(rec){return rec.kind+":"+(rec.data.n||rec.data.name);}
+function openRecord(rec,push=true){
+ if(push){if(!dStack.length||recKey(dStack[dStack.length-1])!==recKey(rec))dStack.push(rec);}
+ renderRecord(rec);
+ syncFavBtn(rec);
+ detail.classList.add("show");document.body.classList.add("reading");
+ hideClusterPop();cb.classList.remove("show");
+ if(rec.kind==="place"||rec.kind==="subpt"){selArea=null;selAreaType=null;cbRec=null;}
+ if(rec.kind==="place"&&TOGGLE.visited){visited.add(rec.data.n);store.set("visited",[...visited]);}
+ const card=detail.querySelector(".detail-card");card.scrollTop=0;dtBody.scrollTop=0;
+}
+function renderRecord(rec){
+ selPlace=(rec.kind==="place"||rec.kind==="subpt")?rec.data:null;
+ let tags=[],name="",sub="",html="";
+ dSeq=seqFor(rec);dIdx=dSeq.findIndex(r=>recKey(r)===recKey(rec));
+ if(rec.kind==="place"){const p=rec.data,d=CATDEF[p.c];tags=[d.n,p.reg,p.sub];name=p.n;sub=p.line||"";
+  if(p.desc)html+=`<p class="dt-desc">${p.desc}</p>`;html+=kvTable(p.kv);
+  if(p.q)html+=`<p class="quote">${p.q}</p>`;html+=relatedHTML(p);
+ }else if(rec.kind==="prov"){const pr=rec.data;tags=["中洲九州",pr.n];name=pr.n;sub=pr.line;
+  html=`<p class="dt-desc">${pr.desc}</p>${kvTable(pr.kv)}${pr.q?`<p class="quote">${pr.q}</p>`:""}
+   <div class="related" style="margin-top:12px"><button data-enter="central" class="df-btn primary" style="border:0">进入中洲九州详图 →</button></div>`;
+  const inside=PLACES.filter(p=>pointIn(pr.poly,p.x,p.y)).slice(0,14);
+  html+=`<p class="rel-t">境内图记</p><div class="related">${inside.map(p=>`<button data-go="${p.n}">${p.n}</button>`).join("")||"—"}</div>`;
+ }else if(rec.kind==="region"){const r=rec.data;tags=["宏观区域",r.short];name=r.n;sub=r.line;
+  const cities=PLACES.filter(p=>p.reg===r.short&&["cap","city","port","holy"].includes(p.c));
+  const ek=REGION_SUB[r.id];
+  html=`<p class="dt-desc">${r.desc}</p>${kvTable(r.kv)}<p class="quote">${r.q}</p>
+   ${ek?`<div class="related" style="margin-top:12px"><button data-enter="${ek}" class="df-btn primary" style="border:0">进入${r.n}独立详图 →（事无巨细）</button></div>`:""}
+   <p class="rel-t">境内要地</p><div class="related">${cities.map(p=>`<button data-go="${p.n}">${p.n}</button>`).join("")||"—"}</div>`;
+ }else if(rec.kind==="area"){const a=rec.data;tags=[CUR?CUR.name:"区域详图",a.master?"山主 · "+a.master:""];name=a.n;sub=a.master||a.line||"";
+  html=`<p class="dt-oneliner">${a.line||""}</p><p class="dt-desc">${a.desc||""}</p>${kvTable(a.kv)}${a.q?`<p class="quote">${a.q}</p>`:""}`;
+  if(CUR){const inside=CUR.points.filter(p=>pointIn(a.poly,p.x,p.y));
+   html+=`<p class="rel-t">区内图记（${inside.length}）</p><div class="related">${inside.slice(0,18).map(p=>`<button data-go="${p.n}">${p.n}</button>`).join("")||"—"}</div>`;}
+ }else if(rec.kind==="sea"){const z=rec.data;tags=["四海 · 海疆",z.name||z.n];name=z.name||z.n;sub=z.line||"";
+  html=`<p class="dt-desc">${z.desc||""}</p>${kvTable(z.kv||[])}${z.q?`<p class="quote">${z.q}</p>`:""}`;
+ }else if(rec.kind==="subpt"){const pt=rec.data,d=CATDEF[pt.c]||CATDEF.city;tags=[CUR?CUR.name:"分图",d.n];name=pt.n;sub=pt.line||"";
+  html=`${pt.desc?`<p class="dt-desc">${pt.desc}</p>`:""}${kvTable(pt.kv)}${pt.q?`<p class="quote">${pt.q}</p>`:""}`;
+  if(CUR){const rel=CUR.points.filter(q=>q!==pt).slice(0,10);
+   html+=`<p class="rel-t">同图图记</p><div class="related">${rel.map(q=>`<button data-go="${q.n}">${q.n}</button>`).join("")||"—"}</div>`;}}
+ $("dtTags").innerHTML=tagHTML(tags);$("dtName").textContent=name;$("dtSub").textContent=sub||"";dtBody.innerHTML=html;
+ $("dtBacktag").textContent=dStack.length>1?`↩ 返回上一处（${dStack.length-1}）`:"";
+ dtBody.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>openByNameAny(b.dataset.go));
+ dtBody.querySelectorAll("[data-enter]").forEach(b=>b.onclick=()=>{closeDetail();enterSub(b.dataset.enter);});
+}
+function openByNameAny(n){
+ if(CUR){const p=CUR.points.find(x=>x.n===n);if(p){openRecord({kind:"subpt",data:p});flyRec({kind:"subpt",data:p});return;}}
+ const p=PLACES.find(x=>x.n===n);if(p){if(mode==="sub")exitSub();openRecord({kind:"place",data:p});flyRec({kind:"place",data:p});}
+}
+function seqFor(rec){
+ if(rec.kind==="place")return visiblePlaces().map(p=>({kind:"place",data:p}));
+ if(rec.kind==="prov")return PROV.map(p=>({kind:"prov",data:p}));
+ if(rec.kind==="region")return REGIONS.map(p=>({kind:"region",data:p}));
+ if(rec.kind==="area"&&CUR)return CUR.areas.map(p=>({kind:"area",data:p}));
+ if(rec.kind==="subpt"&&CUR)return CUR.points.map(p=>({kind:"subpt",data:p}));
+ return[rec];
+}
+function relatedHTML(p){
+ let rel=PLACES.filter(q=>q!==p&&q.reg===p.reg&&CATDEF[q.c].pr<=1).slice(0,7);
+ let h=rel.length?`<p class="rel-t">相关图记</p><div class="related">${rel.map(q=>`<button data-go="${q.n}">${q.n}</button>`).join("")}</div>`:"";
+ if(p.n==="万兽山脉")h+=`<div class="related" style="margin-top:10px"><button data-enter="nan" class="df-btn primary" style="border:0">进入南荒 · 九岭一谷详图 →</button></div>`;
+ return h;
+}
+function closeDetail(){detail.classList.remove("show");document.body.classList.remove("reading");
+ if(cbRec&&(cbRec.kind==="prov"||cbRec.kind==="region"||cbRec.kind==="area"))cb.classList.add("show");dStack=[];}
+$("dtClose").onclick=closeDetail;$("detailMask").onclick=closeDetail;
+$("dtBacktag").onclick=()=>{if(dStack.length>1){dStack.pop();renderRecord(dStack[dStack.length-1]);}};
+$("dtPrev").onclick=()=>{if(dSeq.length>1){dIdx=(dIdx-1+dSeq.length)%dSeq.length;openRecord(dSeq[dIdx],false);}};
+$("dtNext").onclick=()=>{if(dSeq.length>1){dIdx=(dIdx+1)%dSeq.length;openRecord(dSeq[dIdx],false);}};
+$("dtFly").insertAdjacentHTML("afterend",'<button class="df-btn" id="dtClose2">关闭 (Esc)</button>');$("dtClose2").onclick=closeDetail;
+$("dtFly").onclick=()=>{const rec=dStack[dStack.length-1];if(rec){closeDetail();flyRec(rec);}};
+// 移动端：详情卡下滑关闭
+(function(){let sy0=null,dy=0;const card=detail.querySelector(".detail-card");
+ card.addEventListener("touchstart",e=>{if(dtBody.scrollTop<=0)sy0=e.touches[0].clientY,dy=0;},{passive:true});
+ card.addEventListener("touchmove",e=>{if(sy0!=null)dy=e.touches[0].clientY-sy0;},{passive:true});
+ card.addEventListener("touchend",()=>{if(dy>90)closeDetail();sy0=null;dy=0;});})();
+function flyRec(rec,fit){
+ if(rec.kind==="place"){flyTo(rec.data.x,rec.data.y,Math.max(camTarget.z,CATDEF[rec.data.c].pr<=1?1.6:2.3));}
+ else if(rec.kind==="prov"){const p=rec.data.poly;
+  fitRect(Math.min(...p.map(a=>a[0]))-30,Math.min(...p.map(a=>a[1]))-30,Math.max(...p.map(a=>a[0]))+30,Math.max(...p.map(a=>a[1]))+30);}
+ else if(rec.kind==="region"){const f=rec.data.fly;flyTo(f[0],f[1],f[2]);}
+ else if(rec.kind==="area"){flyTo(rec.data.cx,rec.data.cy,Math.max(camTarget.z,1.5));}
+ else if(rec.kind==="subpt"){flyTo(rec.data.x,rec.data.y,Math.max(camTarget.z,1.8));}
+}
+function openPlaceByName(n){const p=PLACES.find(x=>x.n===n);if(p){if(mode==="sub")exitSub();openRecord({kind:"place",data:p});flyRec({kind:"place",data:p});}}
+
+/* ============================================================
+   测距
+============================================================ */
+function drawMeasure(){
+ if(!measuring&&!measurePts.length)return;
+ ctx.save();ctx.strokeStyle="#d04a3c";ctx.lineWidth=2;ctx.setLineDash([6,4]);ctx.beginPath();
+ let total=0;measurePts.forEach((p,i)=>{const[sx,sy]=w2s(p[0],p[1]);i?ctx.lineTo(sx,sy):ctx.moveTo(sx,sy);if(i)total+=Math.hypot(p[0]-measurePts[i-1][0],p[1]-measurePts[i-1][1]);});
+ ctx.stroke();ctx.setLineDash([]);
+ measurePts.forEach(p=>{const[sx,sy]=w2s(p[0],p[1]);ctx.beginPath();ctx.arc(sx,sy,4,0,7);ctx.fillStyle="#d04a3c";ctx.fill();});
+ if(measurePts.length){const[lx,ly]=w2s(...measurePts[measurePts.length-1]);const li=total*WORLD.liX;
+  ctx.fillStyle="#d04a3c";ctx.font="12px sans-serif";ctx.textAlign="left";
+  ctx.fillText(`累计 ${li>=10000?(li/10000).toFixed(1)+" 万里":li>=1000?(li/1000).toFixed(1)+" 千里":Math.round(li)+" 里"}`,lx+10,ly-10);}
+ ctx.restore();
+}
+function toggleMeasure(on){measuring=on;TOGGLE.measure=on;store.set("toggle",TOGGLE);stage.classList.toggle("measure",on);
+ if(!on)measurePts=[];toast(on?"测距开启：依次点按设点，双击结束":"测距已关闭");}
+
+/* ============================================================
+   小地图点按挪移
+============================================================ */
+function miniJump(e){const r=mini.getBoundingClientRect();
+ const bw=(mode==="sub"&&CUR)?CUR.w:1600,bh=(mode==="sub"&&CUR)?CUR.h:1000;
+ const rx=clamp((e.clientX-r.left)/r.width,0,1)*bw,ry=clamp((e.clientY-r.top)/r.height,0,1)*bh;
+ inertia.active=false;camTarget.x=rx;camTarget.y=ry;cam.x=rx;cam.y=ry;}
+mini.addEventListener("pointerdown",e=>{mini.setPointerCapture(e.pointerId);miniJump(e);
+ const mv=ev=>miniJump(ev),up=()=>{removeEventListener("pointermove",mv);removeEventListener("pointerup",up);};
+ addEventListener("pointermove",mv);addEventListener("pointerup",up);});
+
+/* ============================================================
+   UI：图层 / 图例 / 视角 / 叠加 / 快捷导航 / 缩放 / 主题
+============================================================ */
+function buildLayerList(){
+ const wrap=$("layerList");wrap.innerHTML="";
+ const allPts=PLACES.concat(...Object.values(SUBMAPS).map(s=>s.points));
+ LAYERGROUPS.forEach(([key,label])=>{
+  const count=allPts.filter(p=>{const d=CATDEF[p.c];return d&&d.layer===key;}).length;
+  const cat=Object.keys(CATDEF).find(c=>CATDEF[c].layer===key);
+  const row=el(`<label class="lyr"><input type="checkbox" ${LAYERS[key]?"checked":""}><span class="sw" style="background:${CATDEF[cat].color}"></span>${label}<span class="ct">${count}</span></label>`);
+  row.querySelector("input").onchange=e=>{LAYERS[key]=e.target.checked;store.set("layers",LAYERS);};
+  wrap.appendChild(row);
+ });
+ const subCount=Object.values(SUBMAPS).reduce((s,sm)=>s+sm.points.length,0);
+ $("layerCount").textContent=(PLACES.length+subCount)+" 处图记（全境 "+PLACES.length+" · 五分图 "+subCount+"）";
+ const leg=[["cap","帝都"],["holy","圣地"],["sect","宗门"],["beast","名兽"],["ruin","禁地"],["dong","洞天"],["pass","关隘"],["market","坊市"],["case","悬案"]];
+ $("legend").innerHTML=leg.map(([c,t])=>`<span><i style="background:${CATDEF[c].color}"></i>${t}</span>`).join("");
+ // 叠加开关
+ $("togRow").querySelectorAll(".tog").forEach(b=>{b.classList.toggle("on",!!TOGGLE[b.dataset.tog]);
+  b.onclick=()=>{const k=b.dataset.tog;if(k==="measure"){toggleMeasure(!measuring);b.classList.toggle("on",measuring);return;}
+   TOGGLE[k]=!TOGGLE[k];store.set("toggle",TOGGLE);b.classList.toggle("on",TOGGLE[k]);
+   if(k==="visited"&&!TOGGLE[k])visited.clear();};});
+}
+function setViewBtn(v){document.querySelectorAll("#viewGrid .minib").forEach(b=>b.classList.toggle("on",b.dataset.view===v));
+ document.querySelectorAll("#quicknav button").forEach(b=>b.classList.toggle("on",b.dataset.view===v));}
+// 图层批量：全显 / 全隐 / 重置
+function applyLayerState(state){LAYERGROUPS.forEach(([k])=>LAYERS[k]=state);store.set("layers",LAYERS);buildLayerList();}
+$("lyrAll").onclick=()=>applyLayerState(true);
+$("lyrNone").onclick=()=>applyLayerState(false);
+$("lyrReset").onclick=()=>{LAYERS=Object.assign({},DEF_LAYERS);store.set("layers",LAYERS);buildLayerList();};
+document.querySelectorAll("#viewGrid .minib").forEach(b=>b.onclick=()=>{const v=b.dataset.view;(VIEWS[v]||VIEWS.world)();if(innerWidth<=920)setLayers(false);});
+// 底部快捷导航
+$("quicknav").innerHTML=[["world","全境总览"],["central","中洲九州"],["bei","北荒"],["xi","西域"],["dong","东洲"],["nan","南荒"]]
+ .map(([v,t])=>`<button data-view="${v}">${t}</button>`).join("");
+$("quicknav").querySelectorAll("button").forEach(b=>b.onclick=()=>{(VIEWS[b.dataset.view]||VIEWS.world)();if(innerWidth<=920)setLayers(false);});
+// 缩放控件
+$("zIn").onclick=()=>zoomAt(VPW/2,VPH/2,1.3);
+$("zOut").onclick=()=>zoomAt(VPW/2,VPH/2,1/1.3);
+$("zFit").onclick=()=>zFitCurrent();
+// 图层抽屉（桌面侧栏 / 移动底抽屉）
+const layers=$("layers"),drawerMask=$("drawerMask");
+function setLayers(open){
+ if(innerWidth<=920){layers.classList.toggle("open",open);layers.classList.toggle("closed",!open);drawerMask.classList.toggle("show",open);}
+ else layers.classList.toggle("closed",!open);
+}
+$("btnLayers").onclick=()=>{if(innerWidth<=920){setLayers(true);return;}setLayers(layers.classList.contains("closed"));};
+$("btnLayersMobile").onclick=()=>setLayers(true);
+drawerMask.onclick=()=>setLayers(false);
+// 主题 / 全屏 / 帮助
+$("btnTheme").onclick=()=>{theme=theme==="scroll"?"night":"scroll";document.documentElement.dataset.theme=theme;store.set("theme",theme);};
+$("btnFull").onclick=()=>{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.();};
+$("btnHelp").onclick=()=>$("help").classList.add("show");
+document.querySelectorAll("[data-close]").forEach(b=>b.onclick=e=>e.target.closest(".modal").classList.remove("show"));
+
+/* ============================================================
+   分图面包屑：返回全境 / 切换分图
+============================================================ */
+const SUB_ORDER=[["central","中洲 · 九州"],["dong","东洲 · 海疆"],["xi","西域 · 丝路"],["bei","北荒 · 古战场"],["nan","南荒 · 九岭一谷"]];
+function renderScMenu(){
+ $("scMenu").innerHTML=SUB_ORDER.map(([k,t])=>`<button data-sk="${k}" class="${k===subKey?"cur":""}">${t}${k===subKey?" · 当前":""}</button>`).join("");
+ $("scMenu").querySelectorAll("button").forEach(b=>b.onclick=()=>{$("scJump").classList.remove("open");enterSub(b.dataset.sk);});
+}
+$("scBack").onclick=()=>exitSub();
+$("scJumpBtn").onclick=e=>{e.stopPropagation();$("scJump").classList.toggle("open");};
+document.addEventListener("pointerdown",e=>{if(!e.target.closest("#scJump"))$("scJump").classList.remove("open");});
+
+/* ============================================================
+   全局搜索（地理 + 博录，结果由 app 层追加）
+============================================================ */
+let EXTRA_SEARCH=[]; // 由博录层注入：{n,t,aka,go}
+const sInput=$("searchInput"),sug=$("suggest"),sClear=$("searchClear");
+function buildGeoIndex(){
+ const a=PLACES.map(p=>({n:p.n,t:CATDEF[p.c].n,r:p.reg,aka:(p.aka||[]).join("")+p.reg+p.sub,
+  go:()=>{switchToMap();if(mode==="sub")exitSub();openRecord({kind:"place",data:p});flyRec({kind:"place",data:p});}}));
+ PROV.forEach(pr=>a.push({n:pr.n,t:"中洲九州",r:"中洲",aka:pr.line,go:()=>{switchToMap();if(mode==="sub")exitSub();selectArea(pr,"prov");flyRec({kind:"prov",data:pr});}}));
+ REGIONS.forEach(r=>a.push({n:r.n,t:"宏观区域",r:"",aka:r.line+r.q,go:()=>{switchToMap();if(mode==="sub")exitSub();selectArea(r,"region");flyRec({kind:"region",data:r});}}));
+ // 五大分图：分区 + 图记，全部可搜、可直达
+ Object.values(SUBMAPS).forEach(sub=>{
+  sub.areas.forEach(ar=>a.push({n:ar.n,t:sub.name.split(" ")[0]+"·分区",r:"区域详图",aka:(ar.master||"")+(ar.beast||"")+ar.line,
+   go:()=>{switchToMap();enterSub(sub.key);setTimeout(()=>{openRecord({kind:"area",data:ar});flyRec({kind:"area",data:ar});},180);}}));
+  sub.points.forEach(pt=>a.push({n:pt.n,t:(CATDEF[pt.c]||{n:"分图图记"}).n,r:sub.name.split(" ")[0],aka:(pt.aka||[]).join("")+pt.line,
+   go:()=>{switchToMap();enterSub(sub.key,{x:pt.x,y:pt.y,z:2.4});setTimeout(()=>openRecord({kind:"subpt",data:pt}),200);}}));
+ });
+ return a;
+}
+let GEO_INDEX=[];
+let sgList=[],sgIdx=0;
+function renderSg(){
+ if(!sgList.length){sug.innerHTML=`<div class="sgh">无匹配条目</div>`;}
+ else sug.innerHTML=sgList.map((o,i)=>`<button class="sg ${i===sgIdx?"on":""}"><span class="tg">${o.t}</span><b>${o.n}</b><small>${o.r||""}</small></button>`).join("");
+ sug.classList.remove("hidden");
+ sug.querySelectorAll(".sg").forEach((b,i)=>{b.onclick=()=>{const o=sgList[i];closeSg();o.go();};});
+}
+function closeSg(){sug.classList.add("hidden");}
+sInput.addEventListener("input",()=>{const q=sInput.value.trim();sClear.classList.toggle("hidden",!q);
+ if(!q){closeSg();return;}
+ const all=GEO_INDEX.concat(EXTRA_SEARCH);
+ const hit=o=>o.n.includes(q)||(o.aka||"").includes(q)||o.t.includes(q);
+ const score=o=>{const a=(o.aka||"");if(o.n===q)return 0;if(o.n.startsWith(q)||a.startsWith(q))return 1;if(o.n.includes(q))return 2;return 3;};
+ sgList=all.filter(hit).sort((a,b)=>score(a)-score(b)||a.n.length-b.n.length).slice(0,10);sgIdx=0;renderSg();});
+sInput.addEventListener("keydown",e=>{
+ if(sug.classList.contains("hidden"))return;
+ if(e.key==="ArrowDown"){e.preventDefault();sgIdx=(sgIdx+1)%Math.max(1,sgList.length);renderSg();}
+ else if(e.key==="ArrowUp"){e.preventDefault();sgIdx=(sgIdx-1+Math.max(1,sgList.length))%Math.max(1,sgList.length);renderSg();}
+ else if(e.key==="Enter"){e.preventDefault();const o=sgList[sgIdx];if(o){closeSg();sInput.blur();o.go();}}
+ else if(e.key==="Escape")closeSg();});
+sClear.onclick=()=>{sInput.value="";sClear.classList.add("hidden");closeSg();};
+document.addEventListener("pointerdown",e=>{if(!e.target.closest(".search"))closeSg();});
+
+/* ============================================================
+   Toast / 加载 / 键盘
+============================================================ */
+let toastTimer;function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("show"),2400);}
+let loadDone=false;
+function setLoad(p){const b=$("loadBar");if(b)b.style.width=p+"%";}
+function finishLoad(){if(loadDone)return;loadDone=true;setLoad(100);const l=$("loading");l.classList.add("done");setTimeout(()=>l.remove(),800);}
+addEventListener("keydown",e=>{
+ if(e.target.tagName==="INPUT"||e.target.tagName==="TEXTAREA"){if(e.key==="Escape")e.target.blur();return;}
+ if(e.key==="Escape"){
+  if(modalOpen())return closeDetail();
+  if($("codex").classList.contains("show"))return switchToMap();
+  if(!cb.classList.contains("hidden")&&cb.classList.contains("show"))return clearArea();
+  if(!sug.classList.contains("hidden"))return closeSg();
+  const m=document.querySelector(".modal.show");if(m)return m.classList.remove("show");
+  if(measuring)return toggleMeasure(false);
+ }
+ if(modalOpen()&&(e.key==="ArrowLeft"||e.key==="ArrowRight")){(e.key==="ArrowLeft"?$("dtPrev"):$("dtNext")).click();return;}
+ if(e.key==="+"||e.key==="=")$("zIn").click();
+ if(e.key==="-")$("zOut").click();
+ if(e.key==="/"){e.preventDefault();sInput.focus();}
+ if(e.key.toLowerCase()==="f"){if(mode==="sub")exitSub();else VIEWS.world();}
+});
+setTimeout(finishLoad,2600); // 兜底，保证一定进入
+/* ============================================================
+   博录补充数据（取自 功法/万宝/妖兽 设定）
+============================================================ */
+const GF={
+ type:[["攻伐之法","主杀伐输出，决定正面斗法的破坏力，数量最多、流派最杂"],
+  ["辅修之法","疗愈、聚灵、护体、推演，不主攻而主养，团队命脉"],
+  ["身法之法","改变站位与距离，逃命与抢位第一，『练十门攻不如一门跑得快』"],
+  ["秘术之法","隐匿、敛息、燃血、同归等特殊用途，多为底牌或禁招"]],
+ form:[["显法","出招有象、灵力外显，刚猛易察，适合正面压敌"],
+  ["藏法","劲收于内、后发制人，高手过招多藏法"],
+  ["无式","不拘招式、以意御法，道阶功法方有的化境"]],
+ combat:[["攻技","输出伤害","《裂山拳》《惊鸿剑诀》《回马枪》"],
+  ["守技","削减伤害","《金钟罩体诀》《听澜卸劲法》"],
+  ["身技","改变位置","《惊鸿步》《血遁术》《缩地诀》"],
+  ["秘技","特殊用途","《龟息藏形术》《燃血爆》"]],
+ arts:[["炼丹","血道火候＋神念控炉","破境/疗伤/解毒/增益","孕气＋觉知·清明"],
+  ["炼器","血道锻力＋神念铭纹","兵器法宝，凡器至道器","孕气＋觉知·清明"],
+  ["阵法","神念布点＋气血镇眼","护山/困敌/聚灵/杀阵","识海境"],
+  ["符箓","神念引气入纸","一次性法术载体，散修最爱","开智·清晰"],
+  ["医术","神念内视＋气血渡人","疗伤续命，最不敢得罪","识海＋炼血"],
+  ["灵植","气血催生＋神念察性","灵草灵药，散修第一桶金","启源·通感"],
+  ["御兽","神念沟通＋气血喂养","驭使妖兽战兽","识海境"],
+  ["傀儡","炼器＋阵法合流","战斗机关傀儡","识海＋通脉"],
+  ["音律","神念入音＋气血为弦","音攻音防、亦可疗心","识海境"],
+  ["毒术","气血试毒＋神念辨性","制毒解毒，受道盟监管","炼血境"]],
+ books:[["《引灵诀》","基础·人阶下","启源境入门吐纳，引游离灵气开三窍"],
+  ["《小周天引气法》","基础·人阶上","孕气境冲关，通任督成小周天"],
+  ["《九转熔血诀》","血道·地阶中·火","以炁为火炼凡血，散修能求到的最好炼血功"],
+  ["《磐石锻骨录》","血道·地阶上·土","气血刷骨如浪击礁，锻骨境标配，磐溪宗传承"],
+  ["《青木长春功》","血道·地阶中·木","木属生机温养经脉，寿数比同级多二十年"],
+  ["《识海开壁诀》","神道·地阶下","精神种子开辟识海的标准法门，稳妥缓慢"],
+  ["《听虚观澜经》","神道·地阶上","练神念分辨率，听虚寺传承、不设山门"],
+  ["《惊鸿剑诀》","战技·地阶上","剑走轻灵，剑修入门首选，常与听虚双修"],
+  ["《五行铸脏经》","血道·天阶下","心火→脾土→肺金→肾水→肝木铸脏，五行观传承"],
+  ["《星髓换命典》","血道·天阶中","先天之精换凡髓为炁髓，造髓唯一公开传承"],
+  ["《太虚剑典》","战技·天阶上","共九式，第九式可提前触摸剑域，剑宗镇派"],
+  ["《法相显道录》","神道·天阶上","本象显圣、凝聚道域，观想至证道顶级神道功"],
+  ["《形神合炼·混元录》","双修·道阶下","最『年轻』的双修秘典，成书三万年前，混元道山镇世"],
+  ["《混沌化身经》","血道·道阶中","化躯至混元体修至高，深处肉身自成混沌"],
+  ["《混洞照神典》","神道·道阶中","以寂照灵光探时空本源，圆满至混洞至高"],
+  ["《混元洞章经》","双修·自然阶残篇","唯一公认自然阶，仅存总纲三百字，藏道盟总坛"]]
+};
+const WB={
+ ke:[["纳物之器","以空间阵法折叠一方空间于器内；一珠一世界，道阶宝物须以之封印；忌火、忌锐器内刺、忌混装相克之物。"],
+  ["飞行之器","『身技之外的第二条命』，御风梭、云纹舟等；斗法最后拼的是谁跑得快，飞行法器永远不嫌快。"],
+  ["防护之器","器胎承击、阵法卸力、认主共鸣；法宝以上可『器代主死』，器毁人存。"],
+  ["辅修之器","只放大效率、不改上限（聚灵盘、时漏）；没有买了就能逆天改命的器。"],
+  ["幻音之器","幻术与传讯一类，攻识海、传音讯，神修常用。"],
+  ["保命之器","一次性遁逃/替死底牌，保命三件套（身技·防器·遁器）之一。"],
+  ["域阵之器","领域与阵眼之器；『布阵先问眼，眼弱阵白搭』，眼的品阶决定阵的上限。"],
+  ["日用杂项","最有烟火气，灵米炊釜、取火符等，穿越者最先接触的品类。"]],
+ bu:[["金部","昆吾赤铜·陨铁·寒铁·星辰金","炼器主材"],["石部","灵纹玉·道纹石·水玉·紫石英","炼器/阵眼/锁灵"],
+  ["土部","五色灵壤·息壤","灵田/阵法"],["木部","千年灵木心·养魂木·雷击木","木器/符纸/傀儡"],
+  ["水部","灵泉水·玉膏·月华露","炼丹/浇灌"],["火部","地火精·火鼠毛·太阳石","炉火/火浣衣"],
+  ["兽部","龙骨·虎骨·鹿蜀皮·夔牛皮","炼器/血品丹"],["虫部","天蚕丝·甲壳·虫丹","软甲/符纸/琴弦"],
+  ["鳞部","龙鳞·龟甲·鲛珠·夜光珠","防御法器/神品丹"],["天象部","星辰砂·日精·月华·雷劫之液","道材之源，最贵"]],
+ life:["炼（百艺炼制）","认（认主结契）","养（温养培元）","祭（以血/神念祭炼提升）","葬（器殒入葬，老修士供着替死旧甲）"]
+};
+const BE={
+ zu:{鳞部:["龙族","蛟族","蛇族","鱼族","龟鳖族","鳄族","螭族"],毛部:["虎族","猿族","熊族","狼族","狐族","豕族","鹿族","犬族"],
+  羽部:["鹏族","鹰族","鸦族","雀族","鸾鹤族","异禽族"],甲部:["龟族","犀族","蝎虫族","蜂蚁族","蚕虫族"],
+  异部:["白泽","夔牛","浑沌","穷奇","梼杌","饕餮","獬豸","山魈","彭侯","云阳","角虺"]},
+ species:[["风狼","毛/狼","一阶·杂","风步","约80灵石/窝","猎·火攻"],["铁背熊","毛/熊","二阶·杂","狂化","约300","猎·火围刀收"],
+  ["赤焰鹰","羽/鹰","二阶·杂","俯冲","约150","猎·设饵"],["岩甲犀","甲/犀","二阶·杂","冲撞","约250","猎·攻四足"],
+  ["黑水蛇","鳞/蛇","三阶·杂","水遁·毒牙","约200","猎·离水而战"],["地纹蝎","甲/蝎虫","三阶·杂","地遁·毒钩","约180","猎·探沙"],
+  ["精卫","羽/异禽","三阶·古","冤鸣","—","避·冤兆"],["肥遗","鳞/蛇","三阶·杂","吸水","—","报·旱兆"],
+  ["驳","毛/马","四阶·古","辟邪·鼓音","以物易角","不主动猎"],["鹿蜀","毛/鹿","四阶·古","谣音","—","禁猎之首"],
+  ["火鲸","鳞/鱼","四~六阶·古","喷火柱·沸海","约3000(四阶)","配额猎"],["长臂猿","毛/猿","五阶·杂","接木·掷石","约400","猎·林间不猎"],
+  ["毕方","羽/雀","五阶·古","讹火·焰羽","—","禁·山主族亲"],["山负龟","甲/龟","五阶·古","负山·地脉共鸣","—","护·活灵穴"],
+  ["青角蛟","鳞/蛟","五阶·古","翻江·蛟吟","走蛟残躯","活蛟不可碰"]]
+};
+const REALM_LIFE=[["凡人","70–80（医药调养可至百岁）"],["启源境","120（双修144）"],["孕气境","150（双修180）"],
+ ["炼血境","200（双修240）"],["通脉境","250（双修300）"],["锻骨境","300（双修360）"],["铸脏境","400（双修480）"],
+ ["造髓境","500（双修600）"],["化躯境","1000（双修1200）"],["归真境","2000（双修2400）"],
+ ["混元境","衰老停止，大道不灭其身不陨（存世最长不过万载）"]];
+const REALM_RARE=[["灵枢/慧眼","十万人中5–10人","村镇级天才"],["婴炁/灵眸","十万人中1–2人","郡县级天才"],
+ ["血王/识海成界","百万人中数人","州府级天才"],["八脉大开/念如实质","千万人中数人","国度级英杰"],
+ ["金骨/本象显圣","亿人中数人","大陆级宗师"],["五脏金丹/不灭心神","一个时代寥寥数人","传奇强者"],
+ ["炁髓化玉/元神不灭","数万年凤毛麟角","绝世大能"],["混沌肉身/合道之神","文明史不足十人","神话/禁忌"],
+ ["天人合一","亘古唯一","超脱者"]];
+
+/* ============================================================
+   博录天书：六个图卷
+============================================================ */
+const CX_TABS=[["realm","境界登天"],["gongfa","功法博录"],["wanbao","万宝博录"],["beast","万妖博录"],["era","法史纪年"],["case","八大悬案"]];
+let cxTab="realm";
+function tbl(head,rows,cls){return`<table class="cx-table ${cls||""}"><thead><tr>${head.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table>`;}
+function cards(arr){return`<div class="card-grid">${arr.map(a=>`<div class="cx-card"><b>${a[0]}</b><div class="meta">${a[1]||""}</div><p>${a[2]||""}</p></div>`).join("")}</div>`;}
+function track(arr,title,head,cls,id){return`<div class="track ${cls}" id="${id}"><h4>${title}<small>${head}</small></h4>${arr.map(r=>
+ `<div class="realm"><span class="lv">${r[0]}</span><div><div class="nm">${r[1]}</div><div class="sm">${r[2]}</div><div class="ex">极境 · ${r[3]}</div></div></div>`).join("")}</div>`;}
+function renderCodex(){const b=$("codexBody");
+ if(cxTab==="realm"){b.innerHTML=
+  `<p class="cx-note">形神双修、双线并行：<b>血道修肉身成圣，神道修精神永恒</b>，同境互锁、大境界交替解锁，双极共鸣方为天才。三圈层即三阶段——启源至通脉在九州，锻骨至造髓走四域，化躯以上探八荒。</p>
+   <div class="stageband">${CODEX.stage.map(s=>`<div><b>${s[0]} · ${s[1]}</b>${s[2]}<br><span style="color:var(--muted)">${s[3]}</span></div>`).join("")}</div>
+   <div class="dual-track" id="realm-ladder">
+     ${track(CODEX.realmsBlood,"血道十境 · 肉身成圣","开窍→铸身→混元道体","blood","")}
+     ${track(CODEX.realmsSpirit,"神道十境 · 精神永恒","觉知→元神→混洞之主","spirit","")}</div>
+   <p class="cx-h3">修士寿元总表（以血道为纲 · 理论天年）</p>
+   ${tbl(["血道境界","理论寿元（括弧为双修加两成）"],REALM_LIFE)}
+   <p class="cx-h3">极境稀缺性（以人口基数为基准）</p>
+   ${tbl(["极境（血/神）","出现概率","世俗地位"],REALM_RARE)}`;}
+ else if(cxTab==="gongfa"){b.innerHTML=
+  `<p class="cx-note">品阶管<b>上限</b>、熟练度管<b>效率</b>：高阶功＋低熟练未必跑得过低阶功＋极高熟练。功法是舟，境界是岸。</p>
+   <p class="cx-h3">五阶十五品 · 品阶即可支撑的境界上限</p>
+   ${tbl(["品阶","可支撑境界","世间地位","存世量"],CODEX.gongfa)}
+   <p class="cx-h3">功法四种类型</p>${cards(GF.type)}
+   <p class="cx-h3">功法三种形态</p><div class="chips">${GF.form.map(f=>`<span><b>${f[0]}</b> · ${f[1]}</span>`).join("")}</div>
+   <p class="cx-h3">熟练度五转</p><div class="chips">${CODEX.skill.map(s=>`<span>${s}</span>`).join("")}</div>
+   <p class="cx-h3">战技四科（功法的输出端）</p>${tbl(["科","功能","示例"],GF.combat)}
+   <p class="cx-h3">用兵六境（兵器之道）</p><div class="chips">${CODEX.weapon.map(s=>`<span>${s}</span>`).join("")}</div>
+   <p class="cx-h3">百艺十艺（技以载道）</p>${tbl(["艺","所赖","核心功能","起步门槛"],GF.arts)}
+   <p class="cx-h3" id="gf-books">代表性功法名录（可直接取用）</p>${cards(GF.books)}`;}
+ else if(cxTab==="wanbao"){b.innerHTML=
+  `<p class="cx-note">万宝三品：<b>基础品</b>性平量大是柴米油盐，<b>血品</b>刚烈益形（体修命根），<b>神品</b>清寒益神（神修枕边物）；五阶量天尺令万物与功法同阶。</p>
+   <p class="cx-h3">三品说</p>${tbl(["品","性属与取向","说明"],CODEX.wanbaoPin)}
+   <p class="cx-h3">五阶量天尺 · 万物同阶</p>${tbl(["五阶","兵器/法器/宝植/宝材/灵丹/符箓","兽宝"],CODEX.wanbaoGrade)}
+   <p class="cx-h3">法器八科</p>${cards(WB.ke)}
+   <p class="cx-h3">宝材十部（仿《本草》十六部分类）</p>${tbl(["部","代表","主要用途"],WB.bu)}
+   <p class="cx-h3">万宝五源（出身）</p><div class="chips">${CODEX.wanbaoYuan.map(s=>`<span><b>${s[0]}</b> · ${s[1]}</span>`).join("")}</div>
+   <p class="cx-h3">法器生命周期</p><div class="chips">${WB.life.map(s=>`<span>${s}</span>`).join("")}</div>`;}
+ else if(cxTab==="beast"){b.innerHTML=
+  `<p class="cx-note">妖兽是<b>另一支文明</b>：修行四式（吞气·炼形·醒神·化形），分鳞毛羽甲异五部、太古/古/杂/初开灵四等血脉，十阶对应人族十境。万兽山脉九岭一谷由十位八阶化形山主共治。</p>
+   <p class="cx-h3">妖兽十阶 · 对应人族十境</p>
+   ${tbl(["阶","对应","三相","灵智","基础寿元","山脉兽口","名兽坐标"],CODEX.beast)}
+   <p class="cx-h3">五部族谱（点部看族）</p>
+   <div class="bu-grid">${CODEX.beastBu.map(bu=>{const zu=BE.zu[bu[0]]||[];
+    return`<div class="bu-card"><div class="bu-h"><b>${bu[0]}</b><span>${bu[1]}</span></div><div class="zu">${zu.map(z=>`<i>${z}</i>`).join("")}</div>
+     <p>性：${bu[2]}；长：${bu[3]}；短：${bu[4]}；圣兽之长：${bu[5]}</p></div>`;}).join("")}</div>
+   <p class="cx-h3">血脉四等（出身论）</p><div class="chips">${CODEX.beastBlood.map(s=>`<span><b>${s[0]}</b> · ${s[1]}</span>`).join("")}</div>
+   <p class="cx-h3" id="be-masters">十位山主（山主会执棋者）</p>${cards(CODEX.masters)}
+   <p class="cx-h3" id="be-species">物种志 · 立档兽种速查</p>
+   ${tbl(["兽种","部/族","阶·血脉","神通","全身价值","猎/禁"],BE.species)}`;}
+ else if(cxTab==="era"){b.innerHTML=
+  `<p class="cx-note">从神话纪到今世法历五万零三百年——焚法之劫是今世资源匮乏的总根源，下一次六百年大潮在三十年内（全书级时钟）。</p>
+   <div class="timeline">${CODEX.era.map(r=>`<div class="tl-item"><div class="era">${r[0]}</div><div class="when">${r[1]}</div><p>${r[2]}</p></div>`).join("")}</div>`;}
+ else{b.innerHTML=
+  `<p class="cx-note">秩序四柱（道盟·王朝·圣地·万灵之约）皆现裂缝；八大悬案两两联动、四条主线。悬案的价值在于『悬着』，揭一个够吃三年剧情。</p>
+   <div class="case-grid">${CODEX.cases.map(r=>`<div class="case-card"><b>${r[0]}</b><p>${r[2]}</p><div class="link">牵涉：${r[1]}　|　${r[3]}</div></div>`).join("")}</div>`;}
+}
+function buildCodexTabs(){
+ $("codexTabs").innerHTML=CX_TABS.map(([k,t])=>`<button class="${k===cxTab?"on":""}" data-cx="${k}">${t}</button>`).join("");
+ $("codexTabs").querySelectorAll("button").forEach(b=>b.onclick=()=>{cxTab=b.dataset.cx;buildCodexTabs();renderCodex();});
+}
+function switchToCodex(tab,anchor){
+ cxTab=tab||"realm";buildCodexTabs();renderCodex();
+ $("codex").classList.add("show");$("swMap").classList.remove("on");$("swCodex").classList.add("on");
+ closeDetail();clearArea();
+ if(anchor)requestAnimationFrame(()=>document.getElementById(anchor)?.scrollIntoView({behavior:"smooth",block:"center"}));
+}
+function switchToMap(){$("codex").classList.remove("show");$("swMap").classList.add("on");$("swCodex").classList.remove("on");}
+$("swCodex").onclick=()=>switchToCodex(cxTab);
+$("swMap").onclick=switchToMap;
+$("codexBack").onclick=switchToMap;
+
+/* ============================================================
+   把博录要点注入全局搜索
+============================================================ */
+(function(){
+ const ex=[];
+ CODEX.realmsBlood.forEach(r=>ex.push({n:r[1],t:"血道境界",r:"第"+r[0]+"境",aka:r[2]+r[3],go:()=>switchToCodex("realm","realm-ladder")}));
+ CODEX.realmsSpirit.forEach(r=>ex.push({n:r[1],t:"神道境界",r:"第"+r[0]+"境",aka:r[2]+r[3],go:()=>switchToCodex("realm","realm-ladder")}));
+ GF.books.forEach(b=>ex.push({n:b[0],t:"功法名录",r:b[1],aka:b[2],go:()=>switchToCodex("gongfa","gf-books")}));
+ CODEX.masters.forEach(m=>ex.push({n:m[0],t:"十山主",r:m[1],aka:m[2],go:()=>switchToCodex("beast","be-masters")}));
+ BE.species.forEach(s=>ex.push({n:s[0],t:"妖兽物种",r:s[1],aka:s[3],go:()=>switchToCodex("beast","be-species")}));
+ WB.ke.forEach(k=>ex.push({n:k[0],t:"法器八科",r:"万宝",aka:k[1],go:()=>switchToCodex("wanbao")}));
+ EXTRA_SEARCH=ex;
+})();
+
+/* ============================================================
+   初始化
+============================================================ */
+buildTerrain();
+SUBMAPS.central=buildCentralSub();   // 中洲详图由九州数据自动生成
+genSubTerrains();                    // 为五张分图异步生成程序化地形
+buildLayerList();
+GEO_INDEX=buildGeoIndex();
+buildCodexTabs();renderCodex();
+VIEWS.world();
+stage.classList.toggle("measure",measuring);
+/* ============================================================
+   【增强行为层】进入确认 / 沉浸隐藏 / HUD / 收藏 / 灵脉 / 海洋 / 欢迎 / 快捷键 / 导出
+============================================================ */
+let zen=false, gatePending=null;
+const BIOME_NAME=["中原沃土","永冻雪原","沙海绿洲","海岸林泽","深林瘴岭"];
+let favs=new Set(store.get("favs",[]));
+
+/* —— 钻取转场薄纱 + 同色丝带 —— */
+function flashDrill(){const v=$("drillVeil");v.classList.add("go");requestAnimationFrame(()=>requestAnimationFrame(()=>v.classList.remove("go")));}
+function onEnterSub(key){const c=REGION_RIBBON[key]||"#96702a";$("subcrumb").style.setProperty("--ribbon",c);const mm=$("minimap");if(mm)mm.style.setProperty("--ribbon",c);flashDrill();}
+function onExitSub(){$("subcrumb").style.setProperty("--ribbon","#d9b566");const mm=$("minimap");if(mm)mm.style.setProperty("--ribbon","#d9b566");flashDrill();}
+
+/* —— 先点区域，再问是否进入独立详图 —— */
+function openEnterGate(r){
+ const key=r.id,sub=SUBMAPS[key];
+ if(!sub){openRecord({kind:"region",data:r});return;}
+ gatePending={key,r,sub};
+ $("gateK").textContent="宏观区域 · "+(REGION_TIER[key]?REGION_TIER[key][0]:"");
+ $("gateName").textContent=r.n;
+ $("gateLine").textContent=r.line||"";
+ $("gatePts").textContent=sub.points.length;
+ $("gateAreas").textContent=sub.areas.length;
+ $("gateTier").textContent=REGION_TIER[key]?REGION_TIER[key][0]:"—";
+ let html=`<div class="gkline"><b>区域概览</b><span>${r.desc||""}</span></div>`;
+ html+=(r.kv||[]).map(x=>`<div class="gkline"><b>${x[0]}</b><span>${x[1]}</span></div>`).join("");
+ html+=`<div class="gkline"><b>对应地貌</b><span>${BIOME_NAME[r.biome]||""} · 详图与全境同色同形，仅作放大</span></div>`;
+ if(REGION_TIER[key])html+=`<div class="gkline"><b>成长阶段</b><span>${REGION_TIER[key][1]}</span></div>`;
+ $("gateBody").innerHTML=html;
+ const rc=REGION_RIBBON[key]||"#96702a";
+ document.querySelector("#enterGate .gate-hero").style.background=`linear-gradient(135deg,${rc},#22303f)`;
+ $("enterGate").classList.add("show");
+}
+function closeGate(){$("enterGate").classList.remove("show");gatePending=null;}
+
+/* —— 一键隐藏全部界面（沉浸纯图） —— */
+function setZen(on){
+ zen=!!on;document.body.classList.toggle("zen",zen);
+ $("zenBar").classList.toggle("show",zen);$("btnZen").classList.toggle("zen-on",zen);
+ if(zen){closeGate();if(typeof hideContext==="function")hideContext();}
+}
+
+/* —— 导出当前视野 PNG —— */
+function exportPNG(){
+ try{const nm=(mode==="sub"&&CUR)?CUR.name:"玄黄界·山海万象图";
+  const a=document.createElement("a");a.download=nm+".png";a.href=stage.toDataURL("image/png");
+  document.body.appendChild(a);a.click();a.remove();toast("已按当前视野导出 PNG 图片");}
+ catch(e){toast("导出失败："+e.message);}
+}
+
+/* —— 左下 HUD —— */
+function updateHUD(){
+ const zz=$("hudZoom");if(zz)zz.textContent=Math.round(cam.z*100)+"%";
+ const vv=$("hudView");if(vv)vv.textContent=(mode==="sub"&&CUR)?CUR.name:"全境总览";
+ const hc=$("hudCoord");if(!hc)return;
+ if(mode==="world"){const lx=(cam.x-800)*40,ly=(cam.y-388)*40;hc.textContent=" · 距安邑 "+Math.round(Math.hypot(lx,ly)).toLocaleString()+" 里";}
+ else hc.textContent="";
+}
+
+/* —— 海洋区域悬停高亮 + 海疆全录 —— */
+function drawSeaZones(){
+ if(mode!=="world"||!hover||hover.type!=="sea")return;const z=hover.data;
+ ctx.save();ctx.beginPath();
+ z.poly.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();
+ ctx.fillStyle="rgba(94,150,190,.18)";ctx.fill();
+ ctx.setLineDash([14/cam.z,10/cam.z]);ctx.strokeStyle="rgba(150,200,230,.7)";ctx.lineWidth=2/cam.z;ctx.stroke();
+ ctx.restore();
+}
+function openSeaRecord(z){openRecord({kind:"sea",data:{n:z.n,name:z.n,line:z.line,desc:z.desc,kv:z.kv,q:z.q}});}
+
+/* —— 分图海洋底 —— */
+function drawSubOcean(sub){
+ const g=ctx.createLinearGradient(0,0,0,sub.h);
+ if(theme==="night"){g.addColorStop(0,"#0a1626");g.addColorStop(1,"#070f1b");}
+ else{g.addColorStop(0,"#a6c0cb");g.addColorStop(.6,"#87a6b4");g.addColorStop(1,"#7798ab");}
+ ctx.save();ctx.fillStyle=g;ctx.fillRect(0,0,sub.w,sub.h);ctx.restore();
+}
+
+/* —— 灵脉干线（流光） —— */
+function _strokeLing(list){
+ ctx.save();
+ list.forEach(l=>{ctx.beginPath();l.pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));
+  ctx.lineWidth=2.6/cam.z;ctx.strokeStyle=l.c;ctx.globalAlpha=.62;ctx.shadowColor=l.c;ctx.shadowBlur=12/cam.z;
+  ctx.setLineDash([12/cam.z,9/cam.z]);ctx.lineDashOffset=-(T||performance.now())/55;ctx.stroke();});
+ ctx.restore();
+}
+function drawLingmai(){_strokeLing(LINGMAI);}
+function drawSubLing(sub){if(sub&&sub.lingLing)_strokeLing(sub.lingLing);}
+
+/* —— 收藏 —— */
+function favKey(rec){return rec&&rec.data?(rec.data.n||rec.data.name||""):"";}
+function syncFavBtn(rec){const b=$("recFav");if(!b)return;const on=favs.has(favKey(rec));b.textContent=on?"★ 已收藏":"☆ 收藏";b.classList.toggle("on",on);}
+function drawFavs(){
+ if(!favs.size)return;const list=mode==="world"?PLACES:(CUR?CUR.points:[]);if(!list.length)return;
+ ctx.save();const pulse=1+0.12*Math.sin((T||performance.now())/380);
+ list.forEach(p=>{if(!favs.has(p.n))return;const rr=(CATDEF[p.c]?CATDEF[p.c].r:6);
+  ctx.beginPath();ctx.arc(p.x,p.y,rr/cam.z*1.9*pulse+2/cam.z,0,Math.PI*2);
+  ctx.strokeStyle="#e8b84a";ctx.lineWidth=1.8/cam.z;ctx.globalAlpha=.85;ctx.stroke();});
+ ctx.restore();
+}
+
+/* —— 欢迎页 —— */
+function initWelcome(){
+ const w=$("welcome");if(!store.get("wel_seen",false))setTimeout(()=>w.classList.add("show"),500);
+ $("welStart").onclick=()=>{if($("welNever").checked)store.set("wel_seen",true);w.classList.remove("show");};
+ $("welHelp").onclick=()=>{w.classList.remove("show");$("help").classList.add("show");};
+ w.querySelectorAll("[data-close-wel]").forEach(m=>m.onclick=()=>w.classList.remove("show"));
+}
+
+/* —— 统一接线 —— */
+function initEnhancements(){
+ $("btnZen").onclick=()=>setZen(!zen);
+ $("zenExit").onclick=()=>setZen(false);
+ $("zenFit").onclick=()=>zFitCurrent();
+ $("zenHome").onclick=()=>{if(mode==="sub")exitSub();else VIEWS.world();};
+ $("btnExport").onclick=exportPNG;
+ $("gateEnter").onclick=()=>{if(gatePending){const k=gatePending.key;closeGate();enterSub(k);}};
+ $("gateRecord").onclick=()=>{if(gatePending){const r=gatePending.r;closeGate();openRecord({kind:"region",data:r});}};
+ $("gateCancel").onclick=closeGate;
+ $("enterGate").addEventListener("mousedown",e=>{if(e.target===$("enterGate"))closeGate();});
+ $("recFav").onclick=()=>{const cur=dStack[dStack.length-1];if(!cur)return;const k=favKey(cur);
+  if(favs.has(k))favs.delete(k);else favs.add(k);store.set("favs",[...favs]);syncFavBtn(cur);
+  toast(favs.has(k)?"已加入本地收藏":"已取消收藏");};
+ initWelcome();
+ window.addEventListener("keydown",e=>{
+  if(e.target&&/input|textarea|select/i.test(e.target.tagName))return;
+  const k=e.key.toLowerCase();
+  if(k==="h"){e.preventDefault();setZen(!zen);}
+  else if(k==="t"){e.preventDefault();$("btnTheme").click();}
+  else if(k==="g"){const b=document.querySelector('[data-tog="grid"]');if(b)b.click();}
+  else if(k==="m"){const b=document.querySelector('[data-tog="measure"]');if(b)b.click();}
+  else if(k>="1"&&k<="6"){const mp=["world","central","bei","xi","dong","nan"],sk=mp[+k-1];e.preventDefault();
+   if(sk==="world"){if(mode==="sub")exitSub();else VIEWS.world();}
+   else if(mode!=="sub"||subKey!==sk)enterSub(sk);}
+  else if(k==="escape"&&zen){setZen(false);}
+ });
+ const TOTAL_PTS=PLACES.length+Object.values(SUBMAPS).reduce((s,sm)=>s+sm.points.length,0);
+ setTimeout(()=>toast("舆图已成：全境 + 五大分图共 "+TOTAL_PTS+" 处图记 · 点州域确认后进入详图 · 按 H 隐藏界面纯图沉浸"),1100);
+}
+initEnhancements();
+</script></body></html>
